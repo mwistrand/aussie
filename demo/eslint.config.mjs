@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// shortcut: Next supports ESLint 10; remove the package.json peer override when import/react/jsx-a11y declare support.
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
