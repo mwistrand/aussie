@@ -37,9 +37,7 @@ node_drain="not run"
 drained_node="not selected"
 drain_pid=""
 drain_log=""
-eviction_proxy_pid=""
-eviction_proxy_port=""
-eviction_proxy_log=""
+qualification_secret_file=""
 rolling_deployment="not run"
 rollback_deployment="not run"
 route_convergence="not run"
@@ -172,9 +170,8 @@ cleanup() {
     kill "$drain_pid" >/dev/null 2>&1 || true
     wait "$drain_pid" >/dev/null 2>&1 || true
   fi
-  if [[ -n "$eviction_proxy_pid" ]]; then
-    kill "$eviction_proxy_pid" >/dev/null 2>&1 || true
-    wait "$eviction_proxy_pid" >/dev/null 2>&1 || true
+  if [[ -n "$qualification_secret_file" ]]; then
+    rm -f -- "$qualification_secret_file"
   fi
   if write_report "$status"; then
     :
@@ -445,13 +442,21 @@ qualification_signing_key="$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_
   | openssl pkcs8 -topk8 -nocrypt -outform DER 2>/dev/null \
   | base64 | tr -d '\n')"
 test -n "$qualification_signing_key"
+qualification_secret_file="$(mktemp)"
+chmod 600 "$qualification_secret_file"
+{
+  printf '%s\n' \
+    'CASSANDRA_USERNAME=' \
+    'CASSANDRA_PASSWORD=' \
+    'REDIS_PASSWORD='
+  printf 'AUTH_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)"
+  printf 'AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY=%s\n' "$qualification_signing_key"
+  printf 'AUSSIE_BOOTSTRAP_KEY=aussie_v1_%s\n' "$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
+} > "$qualification_secret_file"
 kubectl --context "kind-$cluster" -n "$namespace" create secret generic aussie-production-secrets \
-  --from-literal=CASSANDRA_USERNAME= \
-  --from-literal=CASSANDRA_PASSWORD= \
-  --from-literal=REDIS_PASSWORD= \
-  --from-literal=AUTH_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
-  --from-literal=AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY="$qualification_signing_key" \
-  --from-literal=AUSSIE_BOOTSTRAP_KEY="aussie_v1_$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
+  --from-env-file="$qualification_secret_file"
+rm -f -- "$qualification_secret_file"
+qualification_secret_file=""
 
 kubectl --context "kind-$cluster" -n "$namespace" apply -f - <<'YAML'
 apiVersion: v1
@@ -1114,38 +1119,17 @@ if [[ -z "$second_gateway_pod" ]]; then
   exit 1
 fi
 
-start_eviction_proxy() {
-  if [[ -z "$eviction_proxy_pid" ]]; then
-    eviction_proxy_port="$((18000 + ($$ % 1000)))"
-    eviction_proxy_log="/tmp/aussie-kubernetes-eviction-proxy-$$.log"
-    kubectl $context proxy --port="$eviction_proxy_port" >"$eviction_proxy_log" 2>&1 &
-    eviction_proxy_pid=$!
-    for _ in $(seq 1 30); do
-      if curl --silent --fail "http://127.0.0.1:$eviction_proxy_port/version" >/dev/null; then
-        break
-      fi
-      sleep 1
-    done
-  fi
-}
-
 create_gateway_eviction() {
-  local response response_status response_body
-  response="$(curl --silent --show-error --request POST \
-    -H 'Content-Type: application/json' \
-    --data '{"apiVersion":"policy/v1","kind":"Eviction","metadata":{"name":"'"$1"'","namespace":"'"$namespace"'"}}' \
-    --write-out $'\n%{http_code}' \
-    "http://127.0.0.1:$eviction_proxy_port/api/v1/namespaces/$namespace/pods/$1/eviction")"
-  response_status="${response##*$'\n'}"
-  response_body="${response%$'\n'*}"
-  printf '%s\n' "$response_body"
-  [[ "$response_status" -lt 300 ]]
+  kubectl $context -n "$namespace" create --raw \
+    "/api/v1/namespaces/$namespace/pods/$1/eviction" \
+    -f - <<EOF
+{"apiVersion":"policy/v1","kind":"Eviction","metadata":{"name":"$1","namespace":"$namespace"}}
+EOF
 }
 
 # Cordon before the first eviction so the replacement cannot return to the
 # drained node while the PDB admission check is exercised.
 kubectl $context cordon "$gateway_node"
-start_eviction_proxy
 if ! first_eviction_output="$(create_gateway_eviction "$gateway_pod" 2>&1)"; then
   echo "the first gateway eviction was rejected" >&2
   printf '%s\n' "$first_eviction_output" >&2
@@ -1288,9 +1272,10 @@ kubectl $context -n "$namespace" run qualification-dns-stall \
     rm -f "$route_result"
     rm -f "$route_body"
     route_exit=0
-    dns_timeout_before="$(curl --fail --silent --show-error --noproxy '*' \
-      http://$GATEWAY_IP:8080/q/metrics \
-      | awk "\$1 == \"aussie_dns_lookup_timeouts_total\" { print \$2; exit }" || true)"
+    dns_metrics_before="$(curl --fail --silent --show-error --noproxy '*' \
+      http://$GATEWAY_IP:8080/q/metrics)"
+    dns_timeout_before="$(printf '%s\n' "$dns_metrics_before" \
+      | awk "\$1 == \"aussie_dns_lookup_timeouts_total\" { print \$2; exit }")"
     dns_timeout_before="${dns_timeout_before:-0}"
     curl --max-time 8 --silent --show-error --noproxy '*' \
       --write-out "%{http_code} %{time_total}" \
@@ -1310,18 +1295,16 @@ kubectl $context -n "$namespace" run qualification-dns-stall \
     set -- $(cat "$route_result" 2>/dev/null || true)
     route_code="${1:-000}"
     route_time="${2:-8}"
-    dns_timeout_after="$(curl --fail --silent --show-error --noproxy '*' \
-      "http://$GATEWAY_IP:8080/q/metrics" \
-      | awk "\$1 == \"aussie_dns_lookup_timeouts_total\" { print \$2; exit }" || true)"
+    dns_metrics_after="$(curl --fail --silent --show-error --noproxy '*' \
+      "http://$GATEWAY_IP:8080/q/metrics")"
+    dns_timeout_after="$(printf '%s\n' "$dns_metrics_after" \
+      | awk "\$1 == \"aussie_dns_lookup_timeouts_total\" { print \$2; exit }")"
     test "$route_exit" -eq 0
     test "$route_code" = 502
     grep -Eq "\"code\"[[:space:]]*:[[:space:]]*\"bad_gateway\"" "$route_body"
-    if test -n "$dns_timeout_after"; then
-      awk -v before="$dns_timeout_before" -v after="$dns_timeout_after" \
-        "BEGIN { exit !(after > before) }"
-    else
-      echo "DNS timeout counter not exported; route-level 502 and latency evidence used"
-    fi
+    test -n "$dns_timeout_after"
+    awk -v before="$dns_timeout_before" -v after="$dns_timeout_after" \
+      "BEGIN { exit !(after > before) }"
     awk -v actual="$route_time" "BEGIN { exit !(actual < 7) }"
     printf "Routed request during DNS stall: exit=%s status=%s duration=%ss DNS timeouts=%s->%s\n" \
       "$route_exit" "$route_code" "$route_time" "$dns_timeout_before" "$dns_timeout_after"

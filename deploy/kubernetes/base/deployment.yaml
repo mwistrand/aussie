@@ -68,6 +68,7 @@ spec:
                 secretKeyRef:
                   name: aussie-production-secrets
                   key: AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY
+                  optional: true
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

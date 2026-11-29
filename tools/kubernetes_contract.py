@@ -218,6 +218,12 @@ def validate_deployment(deployment: dict[str, Any]) -> None:
         if item.get("valueFrom", {}).get("secretKeyRef", {}).get("name") == "aussie-production-secrets"
     }
     require_equal(actual_secret_keys, expected_secret_keys, "production secret references")
+    signing_key_ref = next(
+        item["valueFrom"]["secretKeyRef"]
+        for item in container["env"]
+        if item["name"] == "AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY"
+    )
+    require_equal(signing_key_ref.get("optional"), True, "optional signing key reference")
 
     expected_probes = {
         "startupProbe": "/q/health/started",

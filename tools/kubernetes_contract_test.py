@@ -67,6 +67,7 @@ spec:
                 secretKeyRef:
                   name: aussie-production-secrets
                   key: AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY
+                  optional: true
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -249,6 +250,35 @@ spec:
         self.assertIn("-e 's|minReplicas: 3|minReplicas: 1|'", script)
         self.assertIn('CASSANDRA_RUN_MIGRATIONS: \"true\"', script)
         self.assertIn("AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY", script)
+
+    def test_signing_key_reference_is_optional_but_still_contract_checked(self):
+        deployment = parse_yaml_documents(DEPLOYMENT)[0]
+
+        validate_deployment(deployment)
+        deployment["spec"]["template"]["spec"]["containers"][0]["env"][-1]["valueFrom"]["secretKeyRef"][
+            "optional"
+        ] = False
+
+        with self.assertRaises(AssertionError):
+            validate_deployment(deployment)
+
+    def test_qualification_fault_checks_are_specific_and_context_scoped(self):
+        script = (ROOT / "tools/kubernetes_qualification.sh").read_text()
+
+        self.assertIn('kubectl $context -n "$namespace" create --raw', script)
+        self.assertNotIn("kubectl $context proxy", script)
+        self.assertIn('test -n "$dns_timeout_after"', script)
+        self.assertIn('awk -v before="$dns_timeout_before" -v after="$dns_timeout_after"', script)
+        self.assertNotIn('dns_timeout_after="$(curl --fail --silent --show-error --noproxy', script)
+
+    def test_qualification_secrets_use_a_restricted_env_file(self):
+        script = (ROOT / "tools/kubernetes_qualification.sh").read_text()
+
+        self.assertIn('qualification_secret_file="$(mktemp)"', script)
+        self.assertIn('chmod 600 "$qualification_secret_file"', script)
+        self.assertIn('--from-env-file="$qualification_secret_file"', script)
+        self.assertIn('rm -f -- "$qualification_secret_file"', script)
+        self.assertNotIn("--from-literal=AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY=", script)
 
     def test_rollback_default_is_read_from_container_input(self):
         workflow = """      container:
