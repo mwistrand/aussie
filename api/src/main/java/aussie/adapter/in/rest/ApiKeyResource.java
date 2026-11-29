@@ -162,12 +162,13 @@ public class ApiKeyResource {
     @Path("/{keyId}")
     @PermissionsAllowed({Permission.APIKEYS_READ_VALUE, Permission.ADMIN_VALUE})
     public Uni<Response> getKey(@PathParam("keyId") String keyId) {
-        return apiKeyService.get(keyId).map(opt -> opt.filter(
-                        key -> AdminMutationSupport.canSee(identity, key.teamId()))
-                .map(key -> Response.ok(key)
-                        .header("ETag", AdminMutationSupport.etag(key.version()))
-                        .build())
-                .orElseThrow(() -> GatewayProblem.resourceNotFound("API key", keyId)));
+        return apiKeyService
+                .get(keyId)
+                .map(opt -> opt.filter(key -> AdminMutationSupport.canSee(identity, key.teamId()))
+                        .map(key -> Response.ok(key)
+                                .header("ETag", AdminMutationSupport.etag(key.version()))
+                                .build())
+                        .orElseThrow(() -> GatewayProblem.resourceNotFound("API key", keyId)));
     }
 
     /**

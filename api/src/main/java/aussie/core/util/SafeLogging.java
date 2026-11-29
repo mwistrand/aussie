@@ -19,11 +19,10 @@ public final class SafeLogging {
         if (separator <= 0 || separator == key.length() - 1) {
             return "unknown:" + identifier(key);
         }
-        final var type =
-                switch (key.substring(0, separator)) {
-                    case "ip", "user", "apikey" -> key.substring(0, separator);
-                    default -> "unknown";
-                };
+        final var type = switch (key.substring(0, separator)) {
+            case "ip", "user", "apikey" -> key.substring(0, separator);
+            default -> "unknown";
+        };
         return type + ":" + identifier(key.substring(separator + 1));
     }
 

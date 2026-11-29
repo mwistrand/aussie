@@ -105,10 +105,11 @@ class SessionResourceUnitTest {
         when(tokenValidationService.validate("unsigned-token"))
                 .thenReturn(Uni.createFrom().item(new TokenValidationResult.Invalid("bad signature")));
 
-        final var problem = assertThrows(HttpProblem.class, () -> resource.createSession(
-                        new SessionResource.CreateSessionRequest("unsigned-token", null))
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        final var problem = assertThrows(
+                HttpProblem.class,
+                () -> resource.createSession(new SessionResource.CreateSessionRequest("unsigned-token", null))
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         assertEquals(Response.Status.UNAUTHORIZED.getStatusCode(), problem.getStatusCode());
         verify(sessionManagement, never()).createSession(any(), any(), any());

@@ -373,10 +373,12 @@ class ConfigSigningKeyRepositoryTest {
         @Test
         @DisplayName("should throw for unknown key ID")
         void shouldThrowForUnknownKeyId() {
-            assertThrows(IllegalArgumentException.class, () -> repository
-                    .updateStatus("missing", KeyStatus.ACTIVE, Instant.now())
-                    .await()
-                    .atMost(Duration.ofSeconds(1)));
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> repository
+                            .updateStatus("missing", KeyStatus.ACTIVE, Instant.now())
+                            .await()
+                            .atMost(Duration.ofSeconds(1)));
         }
     }
 

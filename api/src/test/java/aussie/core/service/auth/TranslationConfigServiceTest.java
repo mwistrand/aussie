@@ -186,9 +186,11 @@ class TranslationConfigServiceTest {
             var invalidConfig =
                     new TranslationConfigSchema(0, null, List.of(), TranslationConfigSchema.Mappings.empty(), null);
 
-            assertThrows(ConfigValidationException.class, () -> service.upload(invalidConfig, "user", null, false)
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    ConfigValidationException.class,
+                    () -> service.upload(invalidConfig, "user", null, false)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
         }
     }
 
@@ -447,10 +449,11 @@ class TranslationConfigServiceTest {
             var invalidConfig =
                     new TranslationConfigSchema(0, null, List.of(), TranslationConfigSchema.Mappings.empty(), null);
 
-            assertThrows(ConfigValidationException.class, () -> service.testTranslation(
-                            invalidConfig, "issuer", "subject", Map.of())
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    ConfigValidationException.class,
+                    () -> service.testTranslation(invalidConfig, "issuer", "subject", Map.of())
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
         }
 
         @Test

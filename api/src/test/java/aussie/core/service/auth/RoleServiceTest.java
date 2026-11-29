@@ -50,8 +50,9 @@ class RoleServiceTest {
         @Test
         @DisplayName("should reject null ID")
         void shouldRejectNullId() {
-            final var exception =
-                    assertThrows(IllegalArgumentException.class, () -> service.create(null, "Display", null, Set.of())
+            final var exception = assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service.create(null, "Display", null, Set.of())
                             .await()
                             .atMost(Duration.ofSeconds(1)));
 
@@ -61,9 +62,11 @@ class RoleServiceTest {
         @Test
         @DisplayName("should reject blank ID")
         void shouldRejectBlankId() {
-            assertThrows(IllegalArgumentException.class, () -> service.create("   ", "Display", null, Set.of())
-                    .await()
-                    .atMost(Duration.ofSeconds(1)));
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> service.create("   ", "Display", null, Set.of())
+                            .await()
+                            .atMost(Duration.ofSeconds(1)));
         }
 
         @Test
@@ -72,7 +75,8 @@ class RoleServiceTest {
             service.create("test-role", "Test", null, Set.of()).await().atMost(Duration.ofSeconds(1));
 
             final var exception = assertThrows(
-                    IllegalArgumentException.class, () -> service.create("test-role", "Another Test", null, Set.of())
+                    IllegalArgumentException.class,
+                    () -> service.create("test-role", "Another Test", null, Set.of())
                             .await()
                             .atMost(Duration.ofSeconds(1)));
 

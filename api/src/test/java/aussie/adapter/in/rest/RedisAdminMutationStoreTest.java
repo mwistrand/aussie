@@ -36,8 +36,10 @@ class RedisAdminMutationStoreTest {
         var firstCall = new AtomicInteger();
         var first = storeFixture
                 .store()
-                .execute("same-operation", "same-fingerprint", () -> Uni.createFrom()
-                        .item(() -> {
+                .execute(
+                        "same-operation",
+                        "same-fingerprint",
+                        () -> Uni.createFrom().item(() -> {
                             firstCall.incrementAndGet();
                             return Response.created(URI.create("https://example.test/admin/roles/role-1"))
                                     .type(MediaType.APPLICATION_JSON_TYPE)
@@ -49,8 +51,10 @@ class RedisAdminMutationStoreTest {
                 .indefinitely();
         var second = storeFixture
                 .store()
-                .execute("same-operation", "same-fingerprint", () -> Uni.createFrom()
-                        .item(Response.serverError().build()))
+                .execute(
+                        "same-operation",
+                        "same-fingerprint",
+                        () -> Uni.createFrom().item(Response.serverError().build()))
                 .await()
                 .atMost(Duration.ofSeconds(1));
 
@@ -87,14 +91,17 @@ class RedisAdminMutationStoreTest {
         var store = fixture().store();
         var calls = new AtomicInteger();
 
-        assertThrows(IllegalStateException.class, () -> store.execute("failed-operation", "same-fingerprint", () -> {
-                    calls.incrementAndGet();
-                    return Uni.createFrom().failure(new IllegalStateException("mutation failed"));
-                })
-                .await()
-                .indefinitely());
         assertThrows(
-                HttpProblem.class, () -> store.execute("failed-operation", "same-fingerprint", () -> mutation(calls))
+                IllegalStateException.class,
+                () -> store.execute("failed-operation", "same-fingerprint", () -> {
+                            calls.incrementAndGet();
+                            return Uni.createFrom().failure(new IllegalStateException("mutation failed"));
+                        })
+                        .await()
+                        .indefinitely());
+        assertThrows(
+                HttpProblem.class,
+                () -> store.execute("failed-operation", "same-fingerprint", () -> mutation(calls))
                         .await()
                         .indefinitely());
 
@@ -109,9 +116,10 @@ class RedisAdminMutationStoreTest {
                 .build();
 
         var result = fixture.store()
-                .execute("commit-before-propagation", "same-fingerprint", committed -> committed
-                        .commit(response)
-                        .replaceWith(response))
+                .execute(
+                        "commit-before-propagation",
+                        "same-fingerprint",
+                        committed -> committed.commit(response).replaceWith(response))
                 .await()
                 .indefinitely();
 
@@ -119,8 +127,10 @@ class RedisAdminMutationStoreTest {
         assertTrue(fixture.stored().get().contains("\"status\":\"complete\""));
 
         var replay = fixture.store()
-                .execute("commit-before-propagation", "same-fingerprint", () -> Uni.createFrom()
-                        .item(Response.serverError().build()))
+                .execute(
+                        "commit-before-propagation",
+                        "same-fingerprint",
+                        () -> Uni.createFrom().item(Response.serverError().build()))
                 .await()
                 .indefinitely();
         assertEquals(
@@ -137,10 +147,12 @@ class RedisAdminMutationStoreTest {
                 .indefinitely();
         fixture.stored().set(fixture.stored().get().replace("\"status\":\"complete\"", "\"status\":\"unknown\""));
 
-        var problem = assertThrows(HttpProblem.class, () -> fixture.store()
-                .execute("invalid-record", "same-fingerprint", () -> mutation(new AtomicInteger()))
-                .await()
-                .indefinitely());
+        var problem = assertThrows(
+                HttpProblem.class,
+                () -> fixture.store()
+                        .execute("invalid-record", "same-fingerprint", () -> mutation(new AtomicInteger()))
+                        .await()
+                        .indefinitely());
 
         assertEquals(Response.Status.SERVICE_UNAVAILABLE.getStatusCode(), problem.getStatusCode());
     }

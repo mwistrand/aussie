@@ -224,36 +224,42 @@ public class CassandraTranslationConfigRepository implements TranslationConfigRe
     @Override
     public Uni<Optional<TranslationConfigVersion>> findById(String id) {
         final var executor = getContextExecutor();
-        return getMetadataValue(ACTIVE_VERSION_KEY).flatMap(activeId -> Uni.createFrom()
-                .completionStage(() -> {
-                    final var bound = selectByIdStmt.bind(id);
-                    return session.executeAsync(bound).toCompletableFuture();
-                })
-                .emitOn(executor)
-                .map(rs -> {
-                    final var row = rs.one();
-                    if (row == null) {
-                        return Optional.<TranslationConfigVersion>empty();
-                    }
-                    final var version = fromRow(row);
-                    final var isActive = activeId.isPresent() && activeId.get().equals(id);
-                    return Optional.of(isActive ? version.activate() : version.deactivate());
-                }));
+        return getMetadataValue(ACTIVE_VERSION_KEY)
+                .flatMap(activeId -> Uni.createFrom()
+                        .completionStage(() -> {
+                            final var bound = selectByIdStmt.bind(id);
+                            return session.executeAsync(bound).toCompletableFuture();
+                        })
+                        .emitOn(executor)
+                        .map(rs -> {
+                            final var row = rs.one();
+                            if (row == null) {
+                                return Optional.<TranslationConfigVersion>empty();
+                            }
+                            final var version = fromRow(row);
+                            final var isActive =
+                                    activeId.isPresent() && activeId.get().equals(id);
+                            return Optional.of(isActive ? version.activate() : version.deactivate());
+                        }));
     }
 
     @Override
     public Uni<Optional<TranslationConfigVersion>> findByVersion(int versionNumber) {
         final var executor = getContextExecutor();
-        return getMetadataValue(ACTIVE_VERSION_KEY).flatMap(activeId -> findByVersion(
-                        selectByVersionStmt, versionNumber, activeId, executor)
-                .flatMap(indexed -> indexed.isEmpty()
-                        ? findByVersion(selectLegacyByVersionStmt, versionNumber, activeId, executor)
-                        : findById(indexed.get().id())
-                                .flatMap(current -> current.filter(version -> version.version() == versionNumber)
-                                                .isPresent()
-                                        ? Uni.createFrom().item(current)
-                                        : findByVersion(
-                                                selectLegacyByVersionStmt, versionNumber, activeId, executor))));
+        return getMetadataValue(ACTIVE_VERSION_KEY)
+                .flatMap(activeId -> findByVersion(selectByVersionStmt, versionNumber, activeId, executor)
+                        .flatMap(indexed -> indexed.isEmpty()
+                                ? findByVersion(selectLegacyByVersionStmt, versionNumber, activeId, executor)
+                                : findById(indexed.get().id())
+                                        .flatMap(
+                                                current -> current.filter(version -> version.version() == versionNumber)
+                                                                .isPresent()
+                                                        ? Uni.createFrom().item(current)
+                                                        : findByVersion(
+                                                                selectLegacyByVersionStmt,
+                                                                versionNumber,
+                                                                activeId,
+                                                                executor))));
     }
 
     private Uni<Optional<TranslationConfigVersion>> findByVersion(
@@ -279,22 +285,23 @@ public class CassandraTranslationConfigRepository implements TranslationConfigRe
     public Uni<List<TranslationConfigVersion>> listVersions() {
         final var executor = getContextExecutor();
         final var workerExecutor = CassandraPageReader.workerExecutor();
-        return getMetadataValue(ACTIVE_VERSION_KEY).flatMap(activeId -> Uni.createFrom()
-                .completionStage(() -> CassandraPageReader.readAll(
-                        session.executeAsync(selectAllStmt.bind()).toCompletableFuture(),
-                        row -> {
-                            final var version = fromRow(row);
-                            final var isActive =
-                                    activeId.isPresent() && activeId.get().equals(version.id());
-                            return isActive ? version.activate() : version.deactivate();
-                        },
-                        workerExecutor))
-                .emitOn(executor)
-                .map(versions -> {
-                    versions.sort(Comparator.comparing(TranslationConfigVersion::version)
-                            .reversed());
-                    return versions;
-                }));
+        return getMetadataValue(ACTIVE_VERSION_KEY)
+                .flatMap(activeId -> Uni.createFrom()
+                        .completionStage(() -> CassandraPageReader.readAll(
+                                session.executeAsync(selectAllStmt.bind()).toCompletableFuture(),
+                                row -> {
+                                    final var version = fromRow(row);
+                                    final var isActive = activeId.isPresent()
+                                            && activeId.get().equals(version.id());
+                                    return isActive ? version.activate() : version.deactivate();
+                                },
+                                workerExecutor))
+                        .emitOn(executor)
+                        .map(versions -> {
+                            versions.sort(Comparator.comparing(TranslationConfigVersion::version)
+                                    .reversed());
+                            return versions;
+                        }));
     }
 
     @Override
