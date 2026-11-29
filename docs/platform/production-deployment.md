@@ -64,9 +64,13 @@ it does not prove those provider-specific backup/restore targets.
 ## Secrets and rollout
 
 Create the external secret named `aussie-production-secrets` with
-`CASSANDRA_USERNAME`, `CASSANDRA_PASSWORD`, `REDIS_PASSWORD`,
-`AUTH_ENCRYPTION_KEY`, and `AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY`. Keep it
-out of ConfigMaps, manifests, command lines, and logs. The base NetworkPolicy
+`CASSANDRA_USERNAME`, `CASSANDRA_PASSWORD`, `REDIS_PASSWORD`, and
+`AUTH_ENCRYPTION_KEY`. Add `AUSSIE_AUTH_ROUTE_AUTH_JWS_SIGNING_KEY` when static
+token issuance is enabled; a durable signing-key provider is the alternative.
+The deployment reference is optional so non-issuing or durable-rotation
+overlays can omit the static key, but application startup still fails closed
+when an enabled issuer has no usable signing authority. Keep secrets out of
+ConfigMaps, manifests, command lines, and logs. The base NetworkPolicy
 permits the standard Kubernetes DNS pods and
 in-cluster Cassandra, Redis, and OTLP gRPC telemetry only when their namespaces
 carry `aussie.network/cassandra=true`, `aussie.network/redis=true`, and
