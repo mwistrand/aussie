@@ -129,12 +129,13 @@ public class RoleResource {
     @Path("/{roleId}")
     @PermissionsAllowed({Permission.AUTH_ROLES_READ_VALUE, Permission.ADMIN_VALUE})
     public Uni<Response> getRole(@PathParam("roleId") String roleId) {
-        return roleService.get(roleId).map(opt -> opt.filter(
-                        role -> AdminMutationSupport.canSee(identity, role.teamId()))
-                .map(role -> Response.ok(role)
-                        .header("ETag", AdminMutationSupport.etag(role.version()))
-                        .build())
-                .orElseThrow(() -> GatewayProblem.resourceNotFound("Role", roleId)));
+        return roleService
+                .get(roleId)
+                .map(opt -> opt.filter(role -> AdminMutationSupport.canSee(identity, role.teamId()))
+                        .map(role -> Response.ok(role)
+                                .header("ETag", AdminMutationSupport.etag(role.version()))
+                                .build())
+                        .orElseThrow(() -> GatewayProblem.resourceNotFound("Role", roleId)));
     }
 
     /**

@@ -203,12 +203,14 @@ public class RoleService implements RoleManagement {
 
     public Uni<List<Role>> listForTeam(String teamId, int limit, int offset) {
         // ponytail: filter in memory until repositories expose a team-scoped query.
-        return repository.findAll().map(roles -> roles.stream()
-                .filter(role -> teamId.equals(role.teamId()))
-                .sorted(Comparator.comparing(Role::id))
-                .skip(offset)
-                .limit(limit)
-                .toList());
+        return repository
+                .findAll()
+                .map(roles -> roles.stream()
+                        .filter(role -> teamId.equals(role.teamId()))
+                        .sorted(Comparator.comparing(Role::id))
+                        .skip(offset)
+                        .limit(limit)
+                        .toList());
     }
 
     @Override

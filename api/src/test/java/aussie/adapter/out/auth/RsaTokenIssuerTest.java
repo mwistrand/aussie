@@ -298,8 +298,9 @@ class RsaTokenIssuerTest {
             final var expired = new TokenValidationResult.Valid(
                     "user-1", "issuer", Map.of("sub", "user-1"), Instant.now().minusSeconds(1));
 
-            assertThrows(RsaTokenIssuer.TokenIssuanceException.class, () -> createIssuer()
-                    .issue(expired, jwsConfig()));
+            assertThrows(
+                    RsaTokenIssuer.TokenIssuanceException.class,
+                    () -> createIssuer().issue(expired, jwsConfig()));
             assertThrows(
                     IllegalArgumentException.class,
                     () -> new TokenValidationResult.Valid("user-1", "issuer", Map.of("sub", "user-1"), null));
@@ -311,8 +312,9 @@ class RsaTokenIssuerTest {
             final var validated = new TokenValidationResult.Valid(
                     "x".repeat(4097), "issuer", Map.of(), Instant.now().plusSeconds(300));
 
-            assertThrows(RsaTokenIssuer.TokenIssuanceException.class, () -> createIssuer()
-                    .issue(validated, jwsConfig()));
+            assertThrows(
+                    RsaTokenIssuer.TokenIssuanceException.class,
+                    () -> createIssuer().issue(validated, jwsConfig()));
         }
     }
 

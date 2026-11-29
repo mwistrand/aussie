@@ -105,12 +105,15 @@ public class RevocationBloomFilterService implements RevocationBloomFilter {
 
     private void schedulePeriodicRebuild() {
         var interval = config.bloomFilter().rebuildInterval();
-        rebuildTimerId = vertx.setPeriodic(interval.toMillis(), id -> rebuildFilters()
-                .subscribe()
-                .with(
-                        v -> LOG.debug("Scheduled bloom filter rebuild completed"),
-                        e -> LOG.warnf(
-                                "Scheduled bloom filter rebuild failed: error_type=%s", SafeLogging.errorType(e))));
+        rebuildTimerId = vertx.setPeriodic(
+                interval.toMillis(),
+                id -> rebuildFilters()
+                        .subscribe()
+                        .with(
+                                v -> LOG.debug("Scheduled bloom filter rebuild completed"),
+                                e -> LOG.warnf(
+                                        "Scheduled bloom filter rebuild failed: error_type=%s",
+                                        SafeLogging.errorType(e))));
         LOG.infof("Scheduled bloom filter rebuild every %s", interval);
     }
 
@@ -239,30 +242,34 @@ public class RevocationBloomFilterService implements RevocationBloomFilter {
 
         var bloomConfig = config.bloomFilter();
 
-        return repository.streamAllRevokedJtis().collect().asList().flatMap(jtis -> repository
-                .streamAllRevokedUsers()
+        return repository
+                .streamAllRevokedJtis()
                 .collect()
                 .asList()
-                .map(users -> {
-                    var newJtiFilter = createFilter(
-                            Math.max(bloomConfig.expectedInsertions(), jtis.size()),
-                            bloomConfig.falsePositiveProbability());
-                    var newUserFilter = createFilter(
-                            Math.max(bloomConfig.expectedInsertions() / 10, users.size()),
-                            bloomConfig.falsePositiveProbability());
+                .flatMap(jtis -> repository
+                        .streamAllRevokedUsers()
+                        .collect()
+                        .asList()
+                        .map(users -> {
+                            var newJtiFilter = createFilter(
+                                    Math.max(bloomConfig.expectedInsertions(), jtis.size()),
+                                    bloomConfig.falsePositiveProbability());
+                            var newUserFilter = createFilter(
+                                    Math.max(bloomConfig.expectedInsertions() / 10, users.size()),
+                                    bloomConfig.falsePositiveProbability());
 
-                    jtis.forEach(newJtiFilter::put);
-                    users.forEach(newUserFilter::put);
+                            jtis.forEach(newJtiFilter::put);
+                            users.forEach(newUserFilter::put);
 
-                    synchronized (writeLock) {
-                        this.jtiFilter = newJtiFilter;
-                        this.userFilter = newUserFilter;
-                        this.initialized = true;
-                    }
+                            synchronized (writeLock) {
+                                this.jtiFilter = newJtiFilter;
+                                this.userFilter = newUserFilter;
+                                this.initialized = true;
+                            }
 
-                    LOG.infof("Rebuilt bloom filters: %d JTIs, %d users", jtis.size(), users.size());
-                    return null;
-                }));
+                            LOG.infof("Rebuilt bloom filters: %d JTIs, %d users", jtis.size(), users.size());
+                            return null;
+                        }));
     }
 
     /**

@@ -180,7 +180,8 @@ class AdminResourceUnitTest {
                     .await()
                     .atMost(Duration.ofSeconds(5));
             var problem = assertThrows(
-                    HttpProblem.class, () -> resource.registerService(request, "\"1\"", "idempotency-fingerprint-test")
+                    HttpProblem.class,
+                    () -> resource.registerService(request, "\"1\"", "idempotency-fingerprint-test")
                             .await()
                             .atMost(Duration.ofSeconds(5)));
 

@@ -153,19 +153,21 @@ public class RedisSessionRepository implements SessionRepository {
             if (!isLegacy(value)) {
                 return Uni.createFrom().item(Optional.of(session));
             }
-            return keyCommands.ttl(key).flatMap(ttl -> redisDataSource
-                    .execute(
-                            "EVAL",
-                            MIGRATE_SCRIPT,
-                            "2",
-                            key,
-                            userIndexKey(session.userId()),
-                            value,
-                            serialize(session),
-                            session.id(),
-                            String.valueOf(ttl > 0 ? ttl : ttlSeconds()),
-                            String.valueOf(indexTtlSeconds()))
-                    .map(result -> result.toLong() == 1 ? Optional.of(session) : Optional.<Session>empty()));
+            return keyCommands
+                    .ttl(key)
+                    .flatMap(ttl -> redisDataSource
+                            .execute(
+                                    "EVAL",
+                                    MIGRATE_SCRIPT,
+                                    "2",
+                                    key,
+                                    userIndexKey(session.userId()),
+                                    value,
+                                    serialize(session),
+                                    session.id(),
+                                    String.valueOf(ttl > 0 ? ttl : ttlSeconds()),
+                                    String.valueOf(indexTtlSeconds()))
+                            .map(result -> result.toLong() == 1 ? Optional.of(session) : Optional.<Session>empty()));
         });
         return timeoutHelper.withTimeout(operation, "findById");
     }

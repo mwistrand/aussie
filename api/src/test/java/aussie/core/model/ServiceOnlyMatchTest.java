@@ -167,11 +167,10 @@ class ServiceOnlyMatchTest {
             RouteLookupResult serviceOnlyResult = new ServiceOnlyMatch(service);
 
             // Using pattern matching
-            var visibility =
-                    switch (serviceOnlyResult) {
-                        case RouteMatch rm -> rm.endpointConfig().visibility();
-                        case ServiceOnlyMatch sm -> sm.service().defaultVisibility();
-                    };
+            var visibility = switch (serviceOnlyResult) {
+                case RouteMatch rm -> rm.endpointConfig().visibility();
+                case ServiceOnlyMatch sm -> sm.service().defaultVisibility();
+            };
 
             assertEquals(EndpointVisibility.PUBLIC, visibility);
 

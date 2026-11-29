@@ -54,7 +54,8 @@ class ValidatedIdentityTest {
                 () -> assertEquals(expiresAt, identity.expiresAt()),
                 () -> assertEquals(identity, sameIdentity),
                 () -> assertEquals(identity.hashCode(), sameIdentity.hashCode()),
-                () -> assertThrows(UnsupportedOperationException.class, () -> identity.claims()
-                        .put("sub", "changed")));
+                () -> assertThrows(
+                        UnsupportedOperationException.class,
+                        () -> identity.claims().put("sub", "changed")));
     }
 }

@@ -38,10 +38,11 @@ class RoleResourceTest {
 
     @AfterEach
     void tearDown() {
-        roleService.list().await().atMost(Duration.ofSeconds(5)).forEach(role -> roleService
-                .delete(role.id())
+        roleService
+                .list()
                 .await()
-                .atMost(Duration.ofSeconds(5)));
+                .atMost(Duration.ofSeconds(5))
+                .forEach(role -> roleService.delete(role.id()).await().atMost(Duration.ofSeconds(5)));
     }
 
     @Test

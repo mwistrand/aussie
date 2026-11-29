@@ -111,29 +111,32 @@ public class ConfigSigningKeyRepository implements SigningKeyRepository {
 
     @Override
     public Uni<Optional<SigningKeyRecord>> findActive() {
-        return Uni.createFrom().item(() -> keys.values().stream()
-                .filter(key -> key.status() == KeyStatus.ACTIVE)
-                .max((a, b) -> {
-                    // If multiple ACTIVE keys (shouldn't happen), prefer most recently activated
-                    final var aTime = a.activatedAt() != null ? a.activatedAt() : a.createdAt();
-                    final var bTime = b.activatedAt() != null ? b.activatedAt() : b.createdAt();
-                    return aTime.compareTo(bTime);
-                }));
+        return Uni.createFrom()
+                .item(() -> keys.values().stream()
+                        .filter(key -> key.status() == KeyStatus.ACTIVE)
+                        .max((a, b) -> {
+                            // If multiple ACTIVE keys (shouldn't happen), prefer most recently activated
+                            final var aTime = a.activatedAt() != null ? a.activatedAt() : a.createdAt();
+                            final var bTime = b.activatedAt() != null ? b.activatedAt() : b.createdAt();
+                            return aTime.compareTo(bTime);
+                        }));
     }
 
     @Override
     public Uni<List<SigningKeyRecord>> findAllForVerification() {
-        return Uni.createFrom().item(() -> keys.values().stream()
-                .filter(key -> key.status() != KeyStatus.RETIRED)
-                .sorted((left, right) -> left.keyId().compareTo(right.keyId()))
-                .toList());
+        return Uni.createFrom()
+                .item(() -> keys.values().stream()
+                        .filter(key -> key.status() != KeyStatus.RETIRED)
+                        .sorted((left, right) -> left.keyId().compareTo(right.keyId()))
+                        .toList());
     }
 
     @Override
     public Uni<List<SigningKeyRecord>> findByStatus(KeyStatus status) {
-        return Uni.createFrom().item(() -> keys.values().stream()
-                .filter(key -> key.status() == status)
-                .toList());
+        return Uni.createFrom()
+                .item(() -> keys.values().stream()
+                        .filter(key -> key.status() == status)
+                        .toList());
     }
 
     @Override
@@ -171,13 +174,12 @@ public class ConfigSigningKeyRepository implements SigningKeyRepository {
                 throw new IllegalArgumentException("Key not found: " + keyId);
             }
 
-            final var updated =
-                    switch (newStatus) {
-                        case ACTIVE -> existing.activate(transitionTime);
-                        case DEPRECATED -> existing.deprecate(transitionTime);
-                        case RETIRED -> existing.retire(transitionTime);
-                        case PENDING -> existing; // No change for PENDING -> PENDING
-                    };
+            final var updated = switch (newStatus) {
+                case ACTIVE -> existing.activate(transitionTime);
+                case DEPRECATED -> existing.deprecate(transitionTime);
+                case RETIRED -> existing.retire(transitionTime);
+                case PENDING -> existing; // No change for PENDING -> PENDING
+            };
 
             keys.put(keyId, updated);
             LOG.debugv("Updated key {0} status to {1}", keyId, newStatus);

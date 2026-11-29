@@ -50,11 +50,13 @@ class StreamingProxyExchangeTest {
     void boundsUnknownLengthBodiesWhileChunksArrive() {
         final var body = Multi.createFrom().items(Buffer.buffer("1234"), Buffer.buffer("5678"));
 
-        final var failure = assertThrows(HttpProblem.class, () -> StreamingProxyExchange.bounded(body, 7, "Request")
-                .collect()
-                .asList()
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        final var failure = assertThrows(
+                HttpProblem.class,
+                () -> StreamingProxyExchange.bounded(body, 7, "Request")
+                        .collect()
+                        .asList()
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         assertTrue(failure.getMessage().contains("maximum allowed size 7"));
     }
@@ -109,12 +111,13 @@ class StreamingProxyExchangeTest {
                 mock(TelemetryHelper.class));
         final var result = new GatewayResult.RouteNotFound("/missing");
 
-        final var failure = assertThrows(HttpProblem.class, () -> exchange.forward(
-                        Uni.createFrom().item(new ProxyPlan.Rejected(result, null)), request, false)
-                .collect()
-                .asList()
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        final var failure = assertThrows(
+                HttpProblem.class,
+                () -> exchange.forward(Uni.createFrom().item(new ProxyPlan.Rejected(result, null)), request, false)
+                        .collect()
+                        .asList()
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         assertEquals(404, failure.getStatusCode());
         verify(request).pause();
@@ -147,12 +150,16 @@ class StreamingProxyExchangeTest {
                 mock(io.opentelemetry.context.propagation.TextMapPropagator.class),
                 mock(TelemetryHelper.class));
 
-        final var failure = assertThrows(HttpProblem.class, () -> exchange.forward(
-                        Uni.createFrom().failure(new AssertionError("preparation must not run")), request, false)
-                .collect()
-                .asList()
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        final var failure = assertThrows(
+                HttpProblem.class,
+                () -> exchange.forward(
+                                Uni.createFrom().failure(new AssertionError("preparation must not run")),
+                                request,
+                                false)
+                        .collect()
+                        .asList()
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         assertEquals(413, failure.getStatusCode());
         verify(request).resume();

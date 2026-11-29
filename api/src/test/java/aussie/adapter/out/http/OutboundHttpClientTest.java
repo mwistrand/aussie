@@ -174,23 +174,27 @@ class OutboundHttpClientTest {
                     .atMost(Duration.ofSeconds(5));
             assertEquals(200, response.statusCode());
 
-            assertThrows(RuntimeException.class, () -> client.webClient()
-                    .request(HttpMethod.GET, address, server.actualPort(), "wrong.example", "/")
-                    .ssl(true)
-                    .send()
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    RuntimeException.class,
+                    () -> client.webClient()
+                            .request(HttpMethod.GET, address, server.actualPort(), "wrong.example", "/")
+                            .ssl(true)
+                            .send()
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
 
             when(tlsConfig.trustCertificates()).thenReturn(Optional.empty());
             final var untrustedClient = new OutboundHttpClient(vertx, resiliencyConfig);
             try {
-                assertThrows(RuntimeException.class, () -> untrustedClient
-                        .webClient()
-                        .request(HttpMethod.GET, address, server.actualPort(), "localhost", "/")
-                        .ssl(true)
-                        .send()
-                        .await()
-                        .atMost(Duration.ofSeconds(5)));
+                assertThrows(
+                        RuntimeException.class,
+                        () -> untrustedClient
+                                .webClient()
+                                .request(HttpMethod.GET, address, server.actualPort(), "localhost", "/")
+                                .ssl(true)
+                                .send()
+                                .await()
+                                .atMost(Duration.ofSeconds(5)));
             } finally {
                 untrustedClient.close();
             }
@@ -203,12 +207,19 @@ class OutboundHttpClientTest {
             try {
                 final var plaintextAddress = io.vertx.mutiny.core.net.SocketAddress.inetSocketAddress(
                         plaintextServer.actualPort(), "127.0.0.1");
-                assertThrows(RuntimeException.class, () -> client.webClient()
-                        .request(HttpMethod.GET, plaintextAddress, plaintextServer.actualPort(), "localhost", "/")
-                        .ssl(true)
-                        .send()
-                        .await()
-                        .atMost(Duration.ofSeconds(5)));
+                assertThrows(
+                        RuntimeException.class,
+                        () -> client.webClient()
+                                .request(
+                                        HttpMethod.GET,
+                                        plaintextAddress,
+                                        plaintextServer.actualPort(),
+                                        "localhost",
+                                        "/")
+                                .ssl(true)
+                                .send()
+                                .await()
+                                .atMost(Duration.ofSeconds(5)));
             } finally {
                 plaintextServer.close().await().atMost(Duration.ofSeconds(5));
             }

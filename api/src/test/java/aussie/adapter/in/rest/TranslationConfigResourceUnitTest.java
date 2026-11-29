@@ -112,9 +112,11 @@ class TranslationConfigResourceUnitTest {
 
             var request = new TranslationConfigUploadDto(null, "test upload", false);
 
-            assertThrows(HttpProblem.class, () -> resource.uploadConfig(request, securityContext)
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    HttpProblem.class,
+                    () -> resource.uploadConfig(request, securityContext)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
         }
     }
 
@@ -312,9 +314,11 @@ class TranslationConfigResourceUnitTest {
             mockPrincipal("admin-user");
             when(configService.activate("unknown")).thenReturn(Uni.createFrom().item(false));
 
-            assertThrows(HttpProblem.class, () -> resource.activateVersion("unknown", securityContext)
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    HttpProblem.class,
+                    () -> resource.activateVersion("unknown", securityContext)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
         }
     }
 
@@ -367,9 +371,11 @@ class TranslationConfigResourceUnitTest {
             mockPrincipal("admin-user");
             when(configService.delete("unknown")).thenReturn(Uni.createFrom().item(false));
 
-            assertThrows(HttpProblem.class, () -> resource.deleteVersion("unknown", securityContext)
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    HttpProblem.class,
+                    () -> resource.deleteVersion("unknown", securityContext)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
         }
     }
 
