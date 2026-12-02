@@ -111,7 +111,7 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Validate OpenAPI contract
-        uses: oasdiff/oasdiff-action/validate@5e81b5c380accc6b523f9d32a637ca630e33620b # v0.1.17
+        uses: oasdiff/oasdiff-action/validate@533dbf3adf9462a3f4fe58bd61231c977d837342 # v0.2.3
         with:
           spec: api/src/main/resources/META-INF/resources/openapi.yaml
           fail-on: ERR
