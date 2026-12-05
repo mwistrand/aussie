@@ -24,6 +24,7 @@ SUSTAINED_LOAD_SECTION = re.compile(
     r"^## Sustained operational and routed HTTP load\s*\n```text\s*\n(?P<body>.*?)\n```",
     re.MULTILINE | re.DOTALL,
 )
+ROUTED_ENDPOINT = "/qualification-upstream/health"
 
 REQUIRED_FIELDS = {
     "Result",
@@ -162,8 +163,11 @@ def validate_report(
     _positive_seconds(fields, "Load interval", errors)
     p95_limit = _positive_seconds(fields, "Load p95 limit", errors)
     _positive_seconds(fields, "Recovery time limit", errors)
-    if not fields.get("Load endpoints", "").strip():
+    load_endpoints = fields.get("Load endpoints", "").strip()
+    if not load_endpoints:
         errors.append("Load endpoints must be non-empty")
+    elif ROUTED_ENDPOINT not in {endpoint.strip() for endpoint in load_endpoints.split(",")}:
+        errors.append(f"Load endpoints must include routed endpoint {ROUTED_ENDPOINT}")
     _validate_sustained_load(report, fields, p95_limit, errors)
 
     for field in REQUIRED_PASSES:
