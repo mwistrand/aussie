@@ -250,6 +250,36 @@ class RedisRateLimiterIntegrationTest {
         return response.get(3).toLong();
     }
 
+    private long redisTimeMillis(Redis client) {
+        final var time = client.send(Request.cmd(Command.TIME)).await().atMost(Duration.ofSeconds(5));
+        return time.get(0).toLong() * 1000 + time.get(1).toLong() / 1000;
+    }
+
+    private static final class ReferenceBucket {
+        private double tokens;
+        private long lastRefillMillis;
+        private boolean initialized;
+
+        private ExpectedDecision consume(long nowMillis, long capacity, double refillRate) {
+            if (!initialized) {
+                tokens = capacity;
+                lastRefillMillis = nowMillis;
+                initialized = true;
+            }
+
+            final var elapsedMillis = Math.max(0, nowMillis - lastRefillMillis);
+            tokens = Math.min(capacity, tokens + elapsedMillis / 1000.0 * refillRate);
+            final var allowed = tokens >= 1;
+            if (allowed) {
+                tokens--;
+            }
+            lastRefillMillis = nowMillis;
+            return new ExpectedDecision(allowed, (long) Math.floor(tokens));
+        }
+    }
+
+    private record ExpectedDecision(boolean allowed, long remaining) {}
+
     @Nested
     @DisplayName("Basic token bucket operations")
     class BasicOperationTests {
@@ -539,6 +569,45 @@ class RedisRateLimiterIntegrationTest {
     @Nested
     @DisplayName("Decision metadata")
     class DecisionMetadataTests {
+
+        @Test
+        @DisplayName("production script matches a shared reference model across clients")
+        void productionScriptMatchesReferenceModelAcrossClients() {
+            final var key = "aussie:ratelimit:reference-model";
+            final long capacity = 7;
+            final double refillRate = 0.0;
+            final var reference = new ReferenceBucket();
+
+            for (var request = 0; request < 20; request++) {
+                final var client = request % 2 == 0 ? redisClient : secondRedisClient;
+                final var expected = reference.consume(redisTimeMillis(client), capacity, refillRate);
+                final var actual = executeProductionTokenBucket(client, key, capacity, refillRate, 60);
+
+                assertEquals(expected.allowed(), isAllowed(actual), "allowed mismatch at request " + request);
+                assertEquals(expected.remaining(), getRemaining(actual), "remaining mismatch at request " + request);
+            }
+        }
+
+        @Test
+        @DisplayName("production script clamps a node clock that moves backwards")
+        void productionScriptClampsBackwardClockMovement() {
+            final var key = "aussie:ratelimit:backward-clock";
+            final var now = redisTimeMillis(redisClient);
+            redisClient
+                    .send(Request.cmd(Command.HSET)
+                            .arg(key)
+                            .arg("tokens")
+                            .arg("0")
+                            .arg("last_refill_ms")
+                            .arg(String.valueOf(now + 60_000)))
+                    .await()
+                    .atMost(Duration.ofSeconds(5));
+
+            final var response = executeProductionTokenBucket(redisClient, key, 3, 3.0, 60);
+
+            assertFalse(isAllowed(response));
+            assertEquals(0, getRemaining(response));
+        }
 
         @Test
         @DisplayName("production script should share one bucket across independent Redis clients")
