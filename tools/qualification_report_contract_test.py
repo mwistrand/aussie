@@ -103,6 +103,23 @@ class QualificationReportContractTest(unittest.TestCase):
 
                 self.assertTrue(any(field in error for error in errors))
 
+    def test_routed_endpoint_is_required(self):
+        errors = validate_report(
+            self.write_report(
+                report(
+                    **{
+                        "Load endpoints": ", ".join(ENDPOINTS[:-1]),
+                    }
+                )
+            ),
+            IMAGE,
+        )
+
+        self.assertIn(
+            "Load endpoints must include routed endpoint /qualification-upstream/health",
+            errors,
+        )
+
     def test_malformed_or_non_positive_thresholds_are_rejected(self):
         for field, value in (
             ("Load duration", "30"),

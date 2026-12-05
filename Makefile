@@ -142,11 +142,17 @@ e2e:
 # Repeat the packaged-artifact resilience suite so restart and dependency
 # lifecycle regressions are visible in the scheduled gate.
 e2e-soak:
-	@i=1; while [ "$$i" -le "$(SOAK_RUNS)" ]; do \
+	@status=0; i=1; while [ "$$i" -le "$(SOAK_RUNS)" ]; do \
 		echo "Packaged resilience run $$i/$(SOAK_RUNS)"; \
-		(cd api && ./gradlew e2eTest --rerun-tasks); \
+		if (cd api && ./gradlew e2eTest --rerun-tasks); then \
+			:; \
+		else \
+			run_status=$$?; \
+			if [ "$$status" -eq 0 ]; then status="$$run_status"; fi; \
+		fi; \
 		i=$$((i + 1)); \
-	done
+	done; \
+	exit "$$status"
 
 # Print the most recent e2e run's container logs.
 e2e-logs:
