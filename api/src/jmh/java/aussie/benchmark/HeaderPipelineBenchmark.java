@@ -23,11 +23,13 @@ import org.openjdk.jmh.infra.Blackhole;
 
 import aussie.adapter.out.http.Rfc7239ForwardedHeaderBuilder;
 import aussie.core.model.gateway.GatewayRequest;
+import aussie.core.model.gateway.RouteAuthResult;
 import aussie.core.model.routing.EndpointConfig;
 import aussie.core.model.routing.RouteMatch;
 import aussie.core.model.service.ServiceRegistration;
 import aussie.core.port.out.ForwardedHeaderBuilder;
 import aussie.core.port.out.ForwardedHeaderBuilderProvider;
+import aussie.core.service.gateway.ProxyPlanBuilder;
 import aussie.core.service.gateway.ProxyRequestPreparer;
 
 /**
@@ -97,7 +99,10 @@ public class HeaderPipelineBenchmark {
 
         ProxyRequestPreparer preparer;
         GatewayRequest request;
+        GatewayRequest optionsRequest;
         RouteMatch route;
+        ProxyPlanBuilder planBuilder;
+        final RouteAuthResult authResult = new RouteAuthResult.NotRequired();
 
         @Setup
         public void setup() {
@@ -128,6 +133,14 @@ public class HeaderPipelineBenchmark {
                     .build();
             final var endpoint = EndpointConfig.publicEndpoint("/api/users/{id}", Set.of("GET"));
             route = new RouteMatch(service, endpoint, "/api/users/42", Map.of());
+            planBuilder = new ProxyPlanBuilder(preparer);
+            optionsRequest = new GatewayRequest(
+                    "OPTIONS",
+                    request.path(),
+                    Map.of("Access-Control-Request-Method", List.of("GET")),
+                    request.requestUri(),
+                    null,
+                    request.clientIp());
         }
     }
 
@@ -161,6 +174,16 @@ public class HeaderPipelineBenchmark {
     @Benchmark
     public void prepare(PrepareState state, Blackhole bh) {
         bh.consume(state.preparer.prepare(state.request, state.route, Optional.empty()));
+    }
+
+    @Benchmark
+    public void preparePlanWithMatchingMethod(PrepareState state, Blackhole bh) {
+        bh.consume(state.planBuilder.build(state.request, state.route, state.authResult));
+    }
+
+    @Benchmark
+    public void rejectPlanWithMismatchedMethod(PrepareState state, Blackhole bh) {
+        bh.consume(state.planBuilder.build(state.optionsRequest, state.route, state.authResult));
     }
 
     @Benchmark

@@ -41,6 +41,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     null,
+                    null,
                     null);
 
             var model = request.toModel(true);
@@ -64,6 +65,7 @@ class ServiceRegistrationRequestTest {
                     false,
                     null,
                     List.of(endpoint),
+                    null,
                     null,
                     null,
                     null,
@@ -99,6 +101,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     null,
+                    null,
                     null);
 
             var model = request.toModel(true);
@@ -128,11 +131,13 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     null,
+                    null,
                     null);
 
             var model = request.toModel(true);
 
             assertTrue(model.defaultAuthRequired());
+            assertFalse(model.requireEndpointMatch());
             assertTrue(model.endpoints().get(0).authRequired());
         }
     }
@@ -149,6 +154,7 @@ class ServiceRegistrationRequestTest {
                     "test-service",
                     null,
                     "http://api.example.com:8080",
+                    null,
                     null,
                     null,
                     null,
@@ -184,6 +190,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     null,
+                    null,
                     null);
 
             var model = request.toModel(true);
@@ -209,6 +216,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     null,
+                    null,
                     null);
 
             var model = request.toModel(true);
@@ -224,6 +232,7 @@ class ServiceRegistrationRequestTest {
                     "test-service",
                     null,
                     "http://api.example.com:8080",
+                    null,
                     null,
                     null,
                     null,
@@ -260,6 +269,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     null,
+                    null,
                     null);
 
             var model = request.toModel(true);
@@ -284,6 +294,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     cors,
+                    null,
                     null,
                     null,
                     null,
@@ -315,6 +326,7 @@ class ServiceRegistrationRequestTest {
                     policy,
                     null,
                     null,
+                    null,
                     null);
 
             var model = request.toModel(true);
@@ -340,6 +352,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     rateLimit,
+                    null,
                     null,
                     null);
 
@@ -367,6 +380,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     sampling,
+                    null,
                     null);
 
             var model = request.toModel(true);
@@ -389,6 +403,7 @@ class ServiceRegistrationRequestTest {
                     null,
                     null,
                     accessConfig,
+                    null,
                     null,
                     null,
                     null,

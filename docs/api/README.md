@@ -314,10 +314,45 @@ curl http://localhost:1234/user-service/api/users
 curl http://localhost:1234/user-service/api/users/123
 ```
 **Characteristics:**
-- No endpoint registration required (just the service)
-- All paths are forwarded to the service
+- By default, no endpoint registration is required (just the service)
+- By default, unmatched paths and methods use the service defaults
 - Visibility rules applied per service configuration
 - Service ID is visible in the URL
+
+### Publish only declared operations
+
+Set `requireEndpointMatch` to `true` to publish a curated API. Both HTTP entry
+points, `/{serviceId}/{path}` and `/gateway/{path}`, then require a registered
+endpoint matching the path **and** HTTP method. An unmatched operation returns
+`404` without contacting the backend. A strict registration with no endpoints
+exposes no operations. Authentication and visibility still apply to matched routes.
+
+```json
+{
+  "version": 1,
+  "serviceId": "orders",
+  "baseUrl": "https://orders.example.com",
+  "requireEndpointMatch": true,
+  "endpoints": [
+    {"path": "/orders/{id}", "methods": ["GET"], "visibility": "PUBLIC"}
+  ]
+}
+```
+
+Register this file with `aussie service register -f orders.json`. `GET
+/orders/orders/42` and `GET /gateway/orders/42` can reach the backend; `POST` on
+those paths and a new backend path remain unavailable until added to the
+registration. Declare `HEAD` and `OPTIONS` explicitly if you want them forwarded.
+CORS preflight remains handled by the gateway without forwarding to the backend.
+`Access-Control-Request-Method` never authorizes forwarding an undeclared `OPTIONS`
+operation.
+Existing wildcard path patterns and `"*"` methods still publish every operation
+they match; use narrow declarations to keep the API curated.
+
+Omitting `requireEndpointMatch`, setting it to `false`, or supplying `null` retains
+the existing service-ID fallback behavior. Gateway routing always requires a
+declared endpoint. Registration reads include the effective boolean; retain it in
+subsequent full registration updates and increment the version as usual.
 
 ### 2. Gateway Routing (`/gateway/{path}`)
 Routes requests based on registered endpoint patterns. Multiple services can share a single URL namespace.

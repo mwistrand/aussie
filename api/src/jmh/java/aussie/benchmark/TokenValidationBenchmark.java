@@ -147,6 +147,11 @@ public class TokenValidationBenchmark {
         }
 
         @Override
+        public DnsConfig dns() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public JwksConfig jwks() {
             return jwksConfig;
         }

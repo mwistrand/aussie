@@ -21,12 +21,42 @@ import com.datastax.oss.driver.api.core.cql.Row;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.smallrye.mutiny.Uni;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import aussie.core.model.service.ServiceRegistration;
 
 class CassandraServiceRegistrationRepositoryTest {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
+    @ParameterizedTest
+    @ValueSource(strings = {"legacy", "false", "true"})
+    void readsPublicationBoundaryWithLegacyDefault(String storedValue) {
+        final var session = mock(CqlSession.class);
+        final var statement = mock(PreparedStatement.class);
+        final var bound = mock(BoundStatement.class);
+        final var result = mock(AsyncResultSet.class);
+        final var row = mock(Row.class);
+        when(session.prepare(anyString())).thenReturn(statement);
+        when(statement.bind(any(Object[].class))).thenReturn(bound);
+        when(session.executeAsync(bound)).thenReturn(CompletableFuture.completedFuture(result));
+        when(result.one()).thenReturn(row);
+        when(row.getString("service_id")).thenReturn("orders");
+        when(row.getString("display_name")).thenReturn("Orders");
+        when(row.getString("base_url")).thenReturn("http://192.0.2.10");
+        when(row.getString("default_visibility")).thenReturn("PRIVATE");
+        when(row.isNull("require_endpoint_match")).thenReturn(storedValue.equals("legacy"));
+        when(row.getBoolean("require_endpoint_match")).thenReturn(storedValue.equals("true"));
+
+        final var registration = new CassandraServiceRegistrationRepository(new ObjectMapper(), session)
+                .findById("orders")
+                .await()
+                .atMost(TIMEOUT)
+                .orElseThrow();
+
+        assertEquals(storedValue.equals("true"), registration.requireEndpointMatch());
+    }
 
     @Test
     void shouldReleaseRouteMutationAuthorityAfterMutation() {

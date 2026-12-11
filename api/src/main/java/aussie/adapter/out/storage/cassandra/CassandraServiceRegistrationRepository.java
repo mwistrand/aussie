@@ -147,8 +147,8 @@ public class CassandraServiceRegistrationRepository implements ServiceRegistrati
                         (service_id, display_name, base_url, route_prefix,
                          default_visibility, default_auth_required, visibility_rules, endpoints, access_config,
                          cors_config, permission_policy, rate_limit_config, sampling_config, security_headers_config,
-                         timeout_config, version, created_at, updated_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, toTimestamp(now()), toTimestamp(now()))
+                         timeout_config, version, require_endpoint_match, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, toTimestamp(now()), toTimestamp(now()))
                         """);
     }
 
@@ -158,8 +158,8 @@ public class CassandraServiceRegistrationRepository implements ServiceRegistrati
                         (service_id, display_name, base_url, route_prefix,
                          default_visibility, default_auth_required, visibility_rules, endpoints, access_config,
                          cors_config, permission_policy, rate_limit_config, sampling_config, security_headers_config,
-                         timeout_config, version, created_at, updated_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, toTimestamp(now()), toTimestamp(now()))
+                         timeout_config, version, require_endpoint_match, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, toTimestamp(now()), toTimestamp(now()))
                         IF NOT EXISTS
                         """);
     }
@@ -170,7 +170,7 @@ public class CassandraServiceRegistrationRepository implements ServiceRegistrati
                         display_name = ?, base_url = ?, route_prefix = ?, default_visibility = ?,
                         default_auth_required = ?, visibility_rules = ?, endpoints = ?, access_config = ?,
                         cors_config = ?, permission_policy = ?, rate_limit_config = ?, sampling_config = ?,
-                        security_headers_config = ?, timeout_config = ?, version = ?, updated_at = toTimestamp(now())
+                        security_headers_config = ?, timeout_config = ?, version = ?, require_endpoint_match = ?, updated_at = toTimestamp(now())
                         WHERE service_id = ? IF version = ?
                         """);
     }
@@ -254,6 +254,7 @@ public class CassandraServiceRegistrationRepository implements ServiceRegistrati
                                     .orElse(null),
                             registration.timeoutConfig().map(this::toJson).orElse(null),
                             registration.version(),
+                            registration.requireEndpointMatch(),
                             registration.serviceId(),
                             expectedVersion);
                     return session.executeAsync(bound).toCompletableFuture();
@@ -475,7 +476,8 @@ public class CassandraServiceRegistrationRepository implements ServiceRegistrati
                 registration.samplingConfig().map(this::toJson).orElse(null),
                 registration.securityHeadersConfig().map(this::toJson).orElse(null),
                 registration.timeoutConfig().map(this::toJson).orElse(null),
-                registration.version());
+                registration.version(),
+                registration.requireEndpointMatch());
     }
 
     private Uni<ConditionalWriteResult> retryAfterLegacyVersionInitialization(
@@ -545,7 +547,8 @@ public class CassandraServiceRegistrationRepository implements ServiceRegistrati
                         .map(json -> fromJson(json, ServiceSecurityHeadersConfig.class)),
                 Optional.ofNullable(row.isNull("timeout_config") ? null : row.getString("timeout_config"))
                         .map(json -> fromJson(json, ServiceTimeoutConfig.class)),
-                version);
+                version,
+                !row.isNull("require_endpoint_match") && row.getBoolean("require_endpoint_match"));
     }
 
     private String toJson(Object obj) {

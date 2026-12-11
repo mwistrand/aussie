@@ -1,8 +1,10 @@
 package aussie.core.model.routing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -17,6 +19,55 @@ import org.junit.jupiter.api.Test;
 import aussie.core.model.service.ServiceRegistration;
 
 class GatewaySnapshotTest {
+
+    @Test
+    void strictServiceRequiresBothPathAndMethodWhileLegacyServiceFallsBack() {
+        for (final var strict : List.of(false, true)) {
+            final var service = ServiceRegistration.builder("orders")
+                    .baseUrl("http://192.0.2.10")
+                    .requireEndpointMatch(strict)
+                    .endpoints(List.of(endpoint("/orders/{id}", "GET")))
+                    .build();
+            final var snapshot = GatewaySnapshot.build(List.of(service));
+            assertInstanceOf(
+                    RouteMatch.class,
+                    snapshot.findServiceRoute("orders", "/orders/42", "GET").orElseThrow());
+            for (final var request : List.of(List.of("/new-operation", "GET"), List.of("/orders/42", "POST"))) {
+                final var result = snapshot.findServiceRoute("orders", request.get(0), request.get(1));
+                if (strict) {
+                    assertTrue(result.isEmpty());
+                } else {
+                    assertInstanceOf(ServiceOnlyMatch.class, result.orElseThrow());
+                }
+                assertNull(snapshot.match(request.get(0), request.get(1)));
+            }
+        }
+    }
+
+    @Test
+    void strictServiceWithNoEndpointsExposesNothing() {
+        final var service = ServiceRegistration.builder("empty")
+                .baseUrl("http://192.0.2.10")
+                .requireEndpointMatch(true)
+                .build();
+        assertTrue(GatewaySnapshot.build(List.of(service))
+                .findServiceRoute("empty", "/", "GET")
+                .isEmpty());
+    }
+
+    @Test
+    void strictServicePreservesExplicitWildcardDeclarations() {
+        final var service = ServiceRegistration.builder("wildcard")
+                .baseUrl("http://192.0.2.10")
+                .requireEndpointMatch(true)
+                .endpoints(List.of(endpoint("/published/**", "*")))
+                .build();
+        final var snapshot = GatewaySnapshot.build(List.of(service));
+        assertInstanceOf(
+                RouteMatch.class,
+                snapshot.findServiceRoute("wildcard", "/published/new", "POST").orElseThrow());
+        assertTrue(snapshot.findServiceRoute("wildcard", "/unpublished", "GET").isEmpty());
+    }
 
     @Test
     void routingIsIndependentOfRegistrationOrder() {

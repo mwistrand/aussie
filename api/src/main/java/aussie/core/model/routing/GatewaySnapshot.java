@@ -75,6 +75,19 @@ public final class GatewaySnapshot {
         return serviceRoutes == null ? null : serviceRoutes.matchEndpoint(normalizedPath, upperMethod);
     }
 
+    /** Resolve a service-ID request, applying its endpoint publication boundary. */
+    public Optional<RouteLookupResult> findServiceRoute(String serviceId, String normalizedPath, String upperMethod) {
+        final var serviceRoutes = servicesById.get(serviceId);
+        if (serviceRoutes == null) {
+            return Optional.empty();
+        }
+        final var route = serviceRoutes.matchEndpoint(normalizedPath, upperMethod);
+        final var service = serviceRoutes.service();
+        return Optional.<RouteLookupResult>ofNullable(route)
+                .or(() ->
+                        service.requireEndpointMatch() ? Optional.empty() : Optional.of(new ServiceOnlyMatch(service)));
+    }
+
     private static void rejectConflicts(List<ServiceRoutes> services) {
         for (var leftIndex = 0; leftIndex < services.size(); leftIndex++) {
             final var left = services.get(leftIndex).service();

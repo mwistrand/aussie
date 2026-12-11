@@ -3,6 +3,7 @@ package aussie;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -70,6 +71,16 @@ class AdminResourceTest {
                 .then()
                 .statusCode(200)
                 .body("baseUrl", equalTo("http://backend.local:8081"));
+
+        assertTrue(given().get("/admin/services/contract-fixture-service")
+                .jsonPath()
+                .getBoolean("requireEndpointMatch"));
+        assertTrue(serviceRegistry
+                .getService("contract-fixture-service")
+                .await()
+                .atMost(java.time.Duration.ofSeconds(5))
+                .orElseThrow()
+                .requireEndpointMatch());
 
         given().when().delete("/admin/services/contract-fixture-service").then().statusCode(204);
 

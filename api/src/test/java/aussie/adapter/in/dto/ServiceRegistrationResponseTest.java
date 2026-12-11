@@ -42,7 +42,8 @@ class ServiceRegistrationResponseTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
-                1L);
+                1L,
+                false);
 
         var response = ServiceRegistrationResponse.fromModel(registration);
 
@@ -71,7 +72,8 @@ class ServiceRegistrationResponseTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
-                1L);
+                1L,
+                false);
 
         var response = ServiceRegistrationResponse.fromModel(registration);
 
@@ -98,7 +100,8 @@ class ServiceRegistrationResponseTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
-                5L);
+                5L,
+                false);
 
         var response = ServiceRegistrationResponse.fromModel(registration);
 
@@ -135,7 +138,8 @@ class ServiceRegistrationResponseTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
-                1L);
+                1L,
+                false);
 
         var response = ServiceRegistrationResponse.fromModel(registration);
 
@@ -174,7 +178,8 @@ class ServiceRegistrationResponseTest {
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
-                1L);
+                1L,
+                false);
 
         var response = ServiceRegistrationResponse.fromModel(registration);
 

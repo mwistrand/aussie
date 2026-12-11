@@ -2,19 +2,20 @@ package api
 
 // ServiceRegistration represents the full service registration request.
 type ServiceRegistration struct {
-	Version             int64                    `json:"version"`
-	ServiceID           string                   `json:"serviceId"`
-	DisplayName         string                   `json:"displayName,omitempty"`
-	BaseURL             string                   `json:"baseUrl"`
-	RoutePrefix         string                   `json:"routePrefix,omitempty"`
-	DefaultVisibility   string                   `json:"defaultVisibility,omitempty"`
-	DefaultAuthRequired *bool                    `json:"defaultAuthRequired,omitempty"`
-	VisibilityRules     []VisibilityRule         `json:"visibilityRules,omitempty"`
-	Endpoints           []EndpointConfig         `json:"endpoints,omitempty"`
-	AccessConfig        *ServiceAccessConfig     `json:"accessConfig,omitempty"`
-	Cors                *CorsConfig              `json:"cors,omitempty"`
-	PermissionPolicy    *ServicePermissionPolicy `json:"permissionPolicy,omitempty"`
-	RateLimitConfig     *RateLimitConfig         `json:"rateLimitConfig,omitempty"`
+	RequireEndpointMatch bool                     `json:"requireEndpointMatch,omitempty"`
+	Version              int64                    `json:"version"`
+	ServiceID            string                   `json:"serviceId"`
+	DisplayName          string                   `json:"displayName,omitempty"`
+	BaseURL              string                   `json:"baseUrl"`
+	RoutePrefix          string                   `json:"routePrefix,omitempty"`
+	DefaultVisibility    string                   `json:"defaultVisibility,omitempty"`
+	DefaultAuthRequired  *bool                    `json:"defaultAuthRequired,omitempty"`
+	VisibilityRules      []VisibilityRule         `json:"visibilityRules,omitempty"`
+	Endpoints            []EndpointConfig         `json:"endpoints,omitempty"`
+	AccessConfig         *ServiceAccessConfig     `json:"accessConfig,omitempty"`
+	Cors                 *CorsConfig              `json:"cors,omitempty"`
+	PermissionPolicy     *ServicePermissionPolicy `json:"permissionPolicy,omitempty"`
+	RateLimitConfig      *RateLimitConfig         `json:"rateLimitConfig,omitempty"`
 }
 
 // VisibilityRule defines visibility for a path pattern.

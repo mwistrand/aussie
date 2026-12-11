@@ -6,14 +6,18 @@ import static com.github.tomakehurst.wiremock.client.WireMock.delete;
 import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.options;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.put;
 import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static io.restassured.RestAssured.given;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -481,6 +485,82 @@ class PassThroughIntegrationTest {
         }
     }
 
+    @Test
+    void strictRegistrationBlocksNewBackendOperationsUntilPublished() {
+        backendServer.stubFor(
+                get(urlEqualTo("/published")).willReturn(aResponse().withStatus(200)));
+        final var registration = ServiceRegistration.builder("strict")
+                .baseUrl("http://localhost:" + backendServer.port())
+                .defaultVisibility(EndpointVisibility.PUBLIC)
+                .defaultAuthRequired(false)
+                .requireEndpointMatch(true)
+                .endpoints(List.of(EndpointConfig.publicEndpoint("/published", Set.of("GET"))))
+                .build();
+        serviceRegistry.register(registration).await().atMost(Duration.ofSeconds(5));
+        await().atMost(Duration.ofSeconds(5))
+                .until(() ->
+                        serviceRegistry.findRoute("/strict/published", "GET").isPresent());
+        backendServer.stubFor(
+                get(urlEqualTo("/new-operation")).willReturn(aResponse().withStatus(200)));
+        backendServer.stubFor(
+                post(urlEqualTo("/published")).willReturn(aResponse().withStatus(200)));
+        backendServer.stubFor(
+                options(urlEqualTo("/published")).willReturn(aResponse().withStatus(200)));
+        assertTrue(given().get("/admin/services/strict").jsonPath().getBoolean("requireEndpointMatch"));
+
+        for (final var prefix : List.of("/strict", "/gateway")) {
+            assertEquals(200, given().get(prefix + "/published").statusCode());
+            assertEquals(404, given().get(prefix + "/new-operation").statusCode());
+            assertEquals(404, given().post(prefix + "/published").statusCode());
+            assertEquals(404, given().head(prefix + "/published").statusCode());
+            assertEquals(404, given().options(prefix + "/published").statusCode());
+            assertEquals(
+                    404,
+                    given().header("Access-Control-Request-Method", "GET")
+                            .options(prefix + "/published")
+                            .statusCode());
+            assertEquals(
+                    404,
+                    given().header("Origin", "")
+                            .header("Access-Control-Request-Method", "GET")
+                            .options(prefix + "/published")
+                            .statusCode());
+            assertEquals(
+                    200,
+                    given().header("Origin", "https://example.com")
+                            .header("Access-Control-Request-Method", "GET")
+                            .options(prefix + "/published")
+                            .statusCode());
+        }
+        backendServer.verify(0, getRequestedFor(urlEqualTo("/new-operation")));
+        backendServer.verify(0, postRequestedFor(urlEqualTo("/published")));
+        assertEquals(2, backendServer.getAllServeEvents().size());
+
+        final var update = ServiceRegistration.builder("strict")
+                .baseUrl(registration.baseUrl())
+                .defaultVisibility(EndpointVisibility.PUBLIC)
+                .defaultAuthRequired(false)
+                .requireEndpointMatch(true)
+                .version(2)
+                .endpoints(List.of(
+                        EndpointConfig.publicEndpoint("/published", Set.of("GET", "POST", "OPTIONS")),
+                        EndpointConfig.publicEndpoint("/new-operation", Set.of("GET"))))
+                .build();
+        serviceRegistry.register(update).await().atMost(Duration.ofSeconds(5));
+        await().atMost(Duration.ofSeconds(5)).until(() -> serviceRegistry
+                .findRoute("/strict/new-operation", "GET")
+                .isPresent());
+        for (final var prefix : List.of("/strict", "/gateway")) {
+            assertEquals(200, given().get(prefix + "/new-operation").statusCode());
+            assertEquals(200, given().post(prefix + "/published").statusCode());
+            assertEquals(
+                    200,
+                    given().header("Access-Control-Request-Method", "GET")
+                            .options(prefix + "/published")
+                            .statusCode());
+        }
+    }
+
     private void registerService(String serviceId) {
         var service = ServiceRegistration.builder(serviceId)
                 .displayName(serviceId)
@@ -490,5 +570,8 @@ class PassThroughIntegrationTest {
                 .endpoints(List.of())
                 .build();
         serviceRegistry.register(service).await().atMost(java.time.Duration.ofSeconds(5));
+        await().atMost(Duration.ofSeconds(5))
+                .until(() ->
+                        serviceRegistry.findRoute("/" + serviceId + "/", "GET").isPresent());
     }
 }

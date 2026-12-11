@@ -18,7 +18,8 @@ public record ServiceRegistrationResponse(
         ServicePermissionPolicyDto permissionPolicy,
         ServiceRateLimitConfigDto rateLimitConfig,
         ServiceTimeoutConfigDto timeoutConfig,
-        Long version) {
+        Long version,
+        boolean requireEndpointMatch) {
     public static ServiceRegistrationResponse fromModel(ServiceRegistration model) {
         var visibilityRuleDtos = model.visibilityRules().isEmpty()
                 ? null
@@ -60,6 +61,7 @@ public record ServiceRegistrationResponse(
                 permissionPolicyDto,
                 rateLimitConfigDto,
                 timeoutConfigDto,
-                model.version());
+                model.version(),
+                model.requireEndpointMatch());
     }
 }

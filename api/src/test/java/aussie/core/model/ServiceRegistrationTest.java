@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,6 +25,26 @@ import aussie.core.model.service.*;
 
 @DisplayName("ServiceRegistration")
 class ServiceRegistrationTest {
+
+    @Test
+    void publicationBoundarySurvivesCopiesAndJsonWhileOldJsonDefaultsToTransparent() throws Exception {
+        final var service = ServiceRegistration.builder("strict")
+                .baseUrl("http://192.0.2.10")
+                .requireEndpointMatch(true)
+                .build();
+        for (final var copy : List.of(
+                service.withIncrementedVersion(), service.withPermissionPolicy(null),
+                service.withRateLimitConfig(null), service.withSamplingConfig(null),
+                service.withSecurityHeadersConfig(null), service.withTimeoutConfig(null))) {
+            assertTrue(copy.requireEndpointMatch());
+        }
+        final var mapper = new ObjectMapper().registerModule(new Jdk8Module());
+        final var json = mapper.writeValueAsString(service);
+        assertTrue(mapper.readValue(json, ServiceRegistration.class).requireEndpointMatch());
+        final var legacyJson = mapper.readTree(json);
+        ((ObjectNode) legacyJson).remove("requireEndpointMatch");
+        assertFalse(mapper.treeToValue(legacyJson, ServiceRegistration.class).requireEndpointMatch());
+    }
 
     @Nested
     @DisplayName("Builder")
@@ -117,7 +140,8 @@ class ServiceRegistrationTest {
                     Optional.empty(), // samplingConfig
                     Optional.empty(), // securityHeadersConfig
                     Optional.empty(), // timeoutConfig
-                    1L); // version
+                    1L,
+                    false); // version
 
             assertNotNull(service);
             assertEquals("my-service", service.serviceId());
