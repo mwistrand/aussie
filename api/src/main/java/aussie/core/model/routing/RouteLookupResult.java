@@ -47,8 +47,9 @@ public sealed interface RouteLookupResult permits RouteMatch, ServiceOnlyMatch {
      * @return the effective visibility
      */
     default EndpointVisibility visibility() {
-        return endpoint().map(EndpointConfig::visibility).orElseGet(() -> service()
-                .defaultVisibility());
+        return endpoint()
+                .map(EndpointConfig::visibility)
+                .orElseGet(() -> service().defaultVisibility());
     }
 
     /**
@@ -62,8 +63,9 @@ public sealed interface RouteLookupResult permits RouteMatch, ServiceOnlyMatch {
      * @return true if authentication is required
      */
     default boolean authRequired() {
-        return endpoint().map(EndpointConfig::authRequired).orElseGet(() -> service()
-                .defaultAuthRequired());
+        return endpoint()
+                .map(EndpointConfig::authRequired)
+                .orElseGet(() -> service().defaultAuthRequired());
     }
 
     /**

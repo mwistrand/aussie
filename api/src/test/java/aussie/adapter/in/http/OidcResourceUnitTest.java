@@ -127,10 +127,11 @@ class OidcResourceUnitTest {
         when(tokenValidationService.validate("id-token"))
                 .thenReturn(Uni.createFrom().item(new TokenValidationResult.Invalid("bad signature")));
 
-        final var problem = assertThrows(HttpProblem.class, () -> resource.exchangeToken(
-                        "code", "verifier", "state", "https://app.example.com/callback", "state")
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        final var problem = assertThrows(
+                HttpProblem.class,
+                () -> resource.exchangeToken("code", "verifier", "state", "https://app.example.com/callback", "state")
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         assertEquals(Response.Status.UNAUTHORIZED.getStatusCode(), problem.getStatusCode());
         verify(sessionManagement, never()).createSession(any(), any(), any());
@@ -143,10 +144,11 @@ class OidcResourceUnitTest {
         when(tokenValidationService.validate("id-token"))
                 .thenReturn(Uni.createFrom().item(new TokenValidationResult.Valid(identity("other-idp"))));
 
-        final var problem = assertThrows(HttpProblem.class, () -> resource.exchangeToken(
-                        "code", "verifier", "state", "https://app.example.com/callback", "state")
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        final var problem = assertThrows(
+                HttpProblem.class,
+                () -> resource.exchangeToken("code", "verifier", "state", "https://app.example.com/callback", "state")
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         assertEquals(Response.Status.UNAUTHORIZED.getStatusCode(), problem.getStatusCode());
         verify(sessionManagement, never()).createSession(any(), any(), any());
@@ -160,10 +162,11 @@ class OidcResourceUnitTest {
         when(tokenValidationService.validate(forgedIdToken))
                 .thenReturn(Uni.createFrom().item(new TokenValidationResult.Invalid("bad signature")));
 
-        final var problem = assertThrows(HttpProblem.class, () -> resource.exchangeToken(
-                        "code", "verifier", "state", "https://app.example.com/callback", "state")
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        final var problem = assertThrows(
+                HttpProblem.class,
+                () -> resource.exchangeToken("code", "verifier", "state", "https://app.example.com/callback", "state")
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         assertEquals(Response.Status.UNAUTHORIZED.getStatusCode(), problem.getStatusCode());
         verify(sessionManagement, never()).createSession(any(), any(), any());
@@ -174,8 +177,9 @@ class OidcResourceUnitTest {
         final var stored = transaction();
         setupExchange(stored);
         final var consumed = new AtomicBoolean();
-        when(pkceService.consumeTransaction("state")).thenAnswer(invocation -> Uni.createFrom()
-                .item(() -> consumed.compareAndSet(false, true) ? Optional.of(stored) : Optional.empty()));
+        when(pkceService.consumeTransaction("state"))
+                .thenAnswer(invocation -> Uni.createFrom()
+                        .item(() -> consumed.compareAndSet(false, true) ? Optional.of(stored) : Optional.empty()));
         when(tokenExchangeProvider.exchange(any())).thenReturn(Uni.createFrom().item(tokenResponse()));
         when(tokenValidationService.validate("id-token"))
                 .thenReturn(Uni.createFrom().item(new TokenValidationResult.Valid(identity())));
@@ -259,10 +263,11 @@ class OidcResourceUnitTest {
         when(pkceService.consumeTransaction("state"))
                 .thenReturn(Uni.createFrom().item(Optional.of(transaction())));
 
-        final var problem = assertThrows(HttpProblem.class, () -> resource.exchangeToken(
-                        "code", "verifier", "state", "https://attacker.example/callback", "state")
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        final var problem = assertThrows(
+                HttpProblem.class,
+                () -> resource.exchangeToken("code", "verifier", "state", "https://attacker.example/callback", "state")
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         assertEquals(Response.Status.BAD_REQUEST.getStatusCode(), problem.getStatusCode());
         verify(tokenExchangeProvider, never()).exchange(any());
@@ -285,10 +290,11 @@ class OidcResourceUnitTest {
         when(tokenValidationService.validate("id-token"))
                 .thenReturn(Uni.createFrom().item(new TokenValidationResult.Valid(identity)));
 
-        final var problem = assertThrows(HttpProblem.class, () -> resource.exchangeToken(
-                        "code", "verifier", "state", "https://app.example.com/callback", "state")
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        final var problem = assertThrows(
+                HttpProblem.class,
+                () -> resource.exchangeToken("code", "verifier", "state", "https://app.example.com/callback", "state")
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         assertEquals(Response.Status.UNAUTHORIZED.getStatusCode(), problem.getStatusCode());
         verify(sessionManagement, never()).createSession(any(), any(), any());
@@ -313,10 +319,11 @@ class OidcResourceUnitTest {
         when(tokenValidationService.validate("id-token"))
                 .thenReturn(Uni.createFrom().item(new TokenValidationResult.Valid(identity)));
 
-        final var problem = assertThrows(HttpProblem.class, () -> resource.exchangeToken(
-                        "code", "verifier", "state", "https://app.example.com/callback", "state")
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        final var problem = assertThrows(
+                HttpProblem.class,
+                () -> resource.exchangeToken("code", "verifier", "state", "https://app.example.com/callback", "state")
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         assertEquals(Response.Status.UNAUTHORIZED.getStatusCode(), problem.getStatusCode());
         verify(sessionManagement, never()).createSession(any(), any(), any());
@@ -408,10 +415,11 @@ class OidcResourceUnitTest {
                 "access-token", Optional.empty(), Optional.empty(), "Bearer", 3600, Optional.empty(), Map.of());
         when(tokenExchangeProvider.exchange(any())).thenReturn(Uni.createFrom().item(response));
 
-        final var problem = assertThrows(HttpProblem.class, () -> resource.exchangeToken(
-                        "code", "verifier", "state", "https://app.example.com/callback", "state")
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        final var problem = assertThrows(
+                HttpProblem.class,
+                () -> resource.exchangeToken("code", "verifier", "state", "https://app.example.com/callback", "state")
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         assertEquals(Response.Status.BAD_GATEWAY.getStatusCode(), problem.getStatusCode());
         verify(tokenValidationService, never()).validate(any());

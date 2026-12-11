@@ -55,9 +55,10 @@ public class GatewayService implements GatewayUseCase {
         }
 
         // Use async route lookup to ensure cache freshness in multi-instance deployments
-        return serviceRegistry.findRouteAsync(request.path(), request.method()).flatMap(routeResult -> routeResult
-                .map(route -> prepareRoute(request, route))
-                .orElseGet(() -> routeNotFound(request)));
+        return serviceRegistry
+                .findRouteAsync(request.path(), request.method())
+                .flatMap(routeResult ->
+                        routeResult.map(route -> prepareRoute(request, route)).orElseGet(() -> routeNotFound(request)));
     }
 
     private Uni<ProxyPlan> routeNotFound(GatewayRequest request) {

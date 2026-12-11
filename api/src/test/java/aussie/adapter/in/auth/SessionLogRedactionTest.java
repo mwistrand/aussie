@@ -135,10 +135,12 @@ class SessionLogRedactionTest {
         when(sessionManagement.getSession(RAW_SESSION_ID))
                 .thenReturn(Uni.createFrom().item(Optional.empty()));
 
-        assertThrows(AuthenticationFailedException.class, () -> mechanism
-                .authenticate(routingContext, identityProviderManager)
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        assertThrows(
+                AuthenticationFailedException.class,
+                () -> mechanism
+                        .authenticate(routingContext, identityProviderManager)
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         for (String line : handler.snapshot()) {
             assertFalse(line.contains(RAW_SESSION_ID), "log line leaked raw session id: " + line);

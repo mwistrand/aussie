@@ -189,10 +189,12 @@ class SessionServiceTest {
                     Optional.empty(),
                     Instant.now().minusSeconds(1));
 
-            assertThrows(SessionCreationException.class, () -> sessionService
-                    .createSession(expiredIdentity, null, null)
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    SessionCreationException.class,
+                    () -> sessionService
+                            .createSession(expiredIdentity, null, null)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
         }
 
         @Test

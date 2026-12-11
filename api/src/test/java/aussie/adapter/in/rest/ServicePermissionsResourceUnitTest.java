@@ -176,9 +176,11 @@ class ServicePermissionsResourceUnitTest {
             when(serviceRegistry.getService("unknown-svc"))
                     .thenReturn(Uni.createFrom().item(Optional.empty()));
 
-            var ex = assertThrows(HttpProblem.class, () -> resource.updatePermissions("unknown-svc", "1", null)
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            var ex = assertThrows(
+                    HttpProblem.class,
+                    () -> resource.updatePermissions("unknown-svc", "1", null)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
             assertEquals(Response.Status.NOT_FOUND.getStatusCode(), ex.getStatusCode());
         }
 

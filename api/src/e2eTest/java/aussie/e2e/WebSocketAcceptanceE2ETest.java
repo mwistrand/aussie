@@ -74,11 +74,13 @@ final class WebSocketAcceptanceE2ETest {
         final var context = SuiteContext.get();
         final var endpoint = websocketUri(context.gatewayBaseUri(), "/demo-service/ws/echo");
 
-        final var failure = assertThrows(CompletionException.class, () -> HttpClient.newHttpClient()
-                .newWebSocketBuilder()
-                .header("Origin", "https://evil.example")
-                .buildAsync(endpoint, new RecordingListener())
-                .join());
+        final var failure = assertThrows(
+                CompletionException.class,
+                () -> HttpClient.newHttpClient()
+                        .newWebSocketBuilder()
+                        .header("Origin", "https://evil.example")
+                        .buildAsync(endpoint, new RecordingListener())
+                        .join());
         final var handshakeFailure = assertInstanceOf(WebSocketHandshakeException.class, failure.getCause());
         assertEquals(403, handshakeFailure.getResponse().statusCode());
     }
@@ -133,12 +135,14 @@ final class WebSocketAcceptanceE2ETest {
         final var context = SuiteContext.get();
         final var endpoint = websocketUri(context.gatewayBaseUri(), "/demo-service/ws/echo");
 
-        final var failure = assertThrows(CompletionException.class, () -> HttpClient.newHttpClient()
-                .newWebSocketBuilder()
-                .subprotocols("unsupported.v1")
-                .header("Origin", "http://localhost:3000")
-                .buildAsync(endpoint, new RecordingListener())
-                .join());
+        final var failure = assertThrows(
+                CompletionException.class,
+                () -> HttpClient.newHttpClient()
+                        .newWebSocketBuilder()
+                        .subprotocols("unsupported.v1")
+                        .header("Origin", "http://localhost:3000")
+                        .buildAsync(endpoint, new RecordingListener())
+                        .join());
         final var handshakeFailure = assertInstanceOf(WebSocketHandshakeException.class, failure.getCause());
         assertEquals(400, handshakeFailure.getResponse().statusCode());
     }
