@@ -9,9 +9,7 @@ from `:check` because container boot is slow and requires Docker.
 
 - Docker daemon reachable (Docker Desktop, Colima, etc.)
 - Java 25 (the API build and E2E test runtime)
-- Node.js 24 (used by the demo container and dependency setup)
-- `npm` on `PATH` (used by the `demo-deps` target to install the demo's
-  dependencies the first time)
+- Access to the npm registry (Node.js 24 and npm run inside the demo container)
 
 ## Running
 
@@ -29,9 +27,9 @@ The scheduled CI resilience lane uses this target. Each run creates a fresh
 gateway/dependency stack, exercises the restart and replica lifecycle tests,
 and tears the stack down before the next run.
 
-The `e2e` target depends on `demo-deps`, which installs the demo's Node
-dependencies via `npm ci` (or `npm install` on a fresh clone without a
-lockfile). Subsequent runs skip the install step.
+The demo container installs the committed lockfile with `npm ci --include=optional`
+into its own dependency volume on each run. Host `node_modules` are hidden so
+native dependencies match the container's architecture and libc.
 
 To view the most recent run's container logs:
 
