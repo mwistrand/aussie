@@ -632,6 +632,29 @@ class ServiceRegistryTest {
         }
 
         @Test
+        void strictPublicationAppliesToBothRegistryLookupPaths() {
+            final var service = ServiceRegistration.builder("strict")
+                    .baseUrl("http://192.0.2.10:8080")
+                    .requireEndpointMatch(true)
+                    .endpoints(List.of(EndpointConfig.publicEndpoint("/orders/{id}", Set.of("GET"))))
+                    .build();
+            registry.register(service).await().atMost(TIMEOUT);
+            for (final var request : List.of(List.of("/new-operation", "GET"), List.of("/orders/42", "POST"))) {
+                assertTrue(registry.findRouteAsync("/strict" + request.get(0), request.get(1))
+                        .await()
+                        .atMost(TIMEOUT)
+                        .isEmpty());
+                assertTrue(registry.findServiceRouteAsync("strict", request.get(0), request.get(1))
+                        .await()
+                        .atMost(TIMEOUT)
+                        .isEmpty());
+            }
+            assertInstanceOf(
+                    RouteMatch.class,
+                    registry.findRoute("/strict/orders/42", "GET").orElseThrow());
+        }
+
+        @Test
         @DisplayName("Should normalize paths without leading slash")
         void shouldNormalizePathsWithoutLeadingSlash() {
             var endpoint = new EndpointConfig("/api/users", Set.of("GET"), EndpointVisibility.PUBLIC, Optional.empty());

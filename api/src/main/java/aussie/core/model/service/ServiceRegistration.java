@@ -50,6 +50,7 @@ import aussie.core.model.timeout.ServiceTimeoutConfig;
  * @param securityHeadersConfig per-service security header overrides
  * @param timeoutConfig service-level timeout configuration
  * @param version optimistic locking version for concurrent updates
+ * @param requireEndpointMatch whether service-ID requests must match a declared endpoint path and method
  */
 public record ServiceRegistration(
         String serviceId,
@@ -67,7 +68,8 @@ public record ServiceRegistration(
         Optional<ServiceSamplingConfig> samplingConfig,
         Optional<ServiceSecurityHeadersConfig> securityHeadersConfig,
         Optional<ServiceTimeoutConfig> timeoutConfig,
-        long version) {
+        long version,
+        boolean requireEndpointMatch) {
     public ServiceRegistration {
         if (serviceId == null || serviceId.isBlank()) {
             throw new IllegalArgumentException("Service ID cannot be null or blank");
@@ -136,7 +138,8 @@ public record ServiceRegistration(
                 samplingConfig,
                 securityHeadersConfig,
                 timeoutConfig,
-                version + 1);
+                version + 1,
+                requireEndpointMatch);
     }
 
     /**
@@ -159,7 +162,8 @@ public record ServiceRegistration(
                 samplingConfig,
                 securityHeadersConfig,
                 timeoutConfig,
-                version);
+                version,
+                requireEndpointMatch);
     }
 
     /**
@@ -182,7 +186,8 @@ public record ServiceRegistration(
                 samplingConfig,
                 securityHeadersConfig,
                 timeoutConfig,
-                version);
+                version,
+                requireEndpointMatch);
     }
 
     /**
@@ -205,7 +210,8 @@ public record ServiceRegistration(
                 Optional.ofNullable(config),
                 securityHeadersConfig,
                 timeoutConfig,
-                version);
+                version,
+                requireEndpointMatch);
     }
 
     /**
@@ -228,7 +234,8 @@ public record ServiceRegistration(
                 samplingConfig,
                 Optional.ofNullable(config),
                 timeoutConfig,
-                version);
+                version,
+                requireEndpointMatch);
     }
 
     /**
@@ -251,7 +258,8 @@ public record ServiceRegistration(
                 samplingConfig,
                 securityHeadersConfig,
                 Optional.ofNullable(config),
-                version);
+                version,
+                requireEndpointMatch);
     }
 
     /**
@@ -303,6 +311,7 @@ public record ServiceRegistration(
         private ServiceSecurityHeadersConfig securityHeadersConfig;
         private ServiceTimeoutConfig timeoutConfig;
         private long version = 1;
+        private boolean requireEndpointMatch;
 
         private Builder(String serviceId) {
             this.serviceId = serviceId;
@@ -383,6 +392,11 @@ public record ServiceRegistration(
             return this;
         }
 
+        public Builder requireEndpointMatch(boolean requireEndpointMatch) {
+            this.requireEndpointMatch = requireEndpointMatch;
+            return this;
+        }
+
         public Builder version(long version) {
             this.version = version;
             return this;
@@ -405,7 +419,8 @@ public record ServiceRegistration(
                     Optional.ofNullable(samplingConfig),
                     Optional.ofNullable(securityHeadersConfig),
                     Optional.ofNullable(timeoutConfig),
-                    version);
+                    version,
+                    requireEndpointMatch);
         }
     }
 }

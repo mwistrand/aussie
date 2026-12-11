@@ -433,7 +433,8 @@ func TestBuildServiceRegistration_FromFileOnly(t *testing.T) {
 		"version": 1,
 		"serviceId": "file-service",
 		"baseUrl": "http://file-host:8080",
-		"displayName": "From File"
+		"displayName": "From File",
+		"requireEndpointMatch": true
 	}`
 	if err := os.WriteFile(filePath, []byte(content), 0644); err != nil {
 		t.Fatalf("Failed to write test file: %v", err)
@@ -455,6 +456,9 @@ func TestBuildServiceRegistration_FromFileOnly(t *testing.T) {
 		t.Fatalf("buildServiceRegistration() error: %v", err)
 	}
 
+	if !reg.RequireEndpointMatch {
+		t.Fatal("requireEndpointMatch from file was lost")
+	}
 	if reg.ServiceID != "file-service" {
 		t.Errorf("ServiceID = %q, want %q", reg.ServiceID, "file-service")
 	}

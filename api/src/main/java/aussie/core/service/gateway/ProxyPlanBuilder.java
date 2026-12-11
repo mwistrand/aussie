@@ -1,5 +1,6 @@
 package aussie.core.service.gateway;
 
+import java.util.Locale;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -22,6 +23,13 @@ public class ProxyPlanBuilder {
     }
 
     public ProxyPlan build(GatewayRequest request, RouteMatch routeMatch, RouteAuthResult authResult) {
+        // A preflight lookup may describe the requested method rather than the forwarded method.
+        final var methods = routeMatch.endpointConfig().methods();
+        if (!methods.contains(request.method().toUpperCase(Locale.ROOT)) && !methods.contains("*")) {
+            return new ProxyPlan.Rejected(
+                    new GatewayResult.RouteNotFound(request.path()),
+                    routeMatch.service().serviceId());
+        }
         return switch (authResult) {
             case RouteAuthResult.Authenticated auth ->
                 new ProxyPlan.Ready(

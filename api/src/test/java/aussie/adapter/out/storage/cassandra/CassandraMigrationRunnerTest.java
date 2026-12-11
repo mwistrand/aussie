@@ -94,7 +94,7 @@ class CassandraMigrationRunnerTest {
         final var claimResult = mock(ResultSet.class);
         final var rows = new ArrayList<Row>();
 
-        for (var version = 2; version <= 20; version++) {
+        for (var version = 2; version <= 21; version++) {
             final var row = mock(Row.class);
             when(row.getInt("version")).thenReturn(version);
             when(row.getString("status")).thenReturn(version == 19 ? "FAILED" : "COMPLETED");
@@ -104,6 +104,10 @@ class CassandraMigrationRunnerTest {
             } else if (version == 20) {
                 when(row.getString("checksum"))
                         .thenReturn("89142185f75227c7efb31adac2dd263cb532eb02e27e4165fe626200cf825a9a");
+            }
+            if (version == 21) {
+                when(row.getString("checksum"))
+                        .thenReturn("68d31a28fa5bcc71ee4c196493bbc13bbede99edda8a33eddfef405ee0f66216");
             }
             rows.add(row);
         }

@@ -28,3 +28,9 @@ recorded migration is completed with a checksum, reruns the manifest as a no-op,
 applies the same scripts to a non-default keyspace. Unit coverage verifies that a
 failed migration with an unchanged checksum can be reclaimed and safely retried;
 there is intentionally no automatic down migration.
+
+Migration V21 adds the nullable `require_endpoint_match` column. Null preserves
+legacy service-ID fallback routing; `true` requires a declared path and method.
+Upgrade every gateway replica and registration-writing client before enabling the
+setting: older replicas do not enforce this publication boundary, and older clients
+may omit it when replacing a registration.

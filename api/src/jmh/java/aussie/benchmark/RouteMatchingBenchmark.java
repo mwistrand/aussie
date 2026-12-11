@@ -39,6 +39,35 @@ import aussie.core.service.routing.GlobPatternMatcher;
 public class RouteMatchingBenchmark {
 
     @State(Scope.Benchmark)
+    public static class PublicationState {
+        @Param({"false", "true"})
+        boolean requireEndpointMatch;
+
+        @Param({"declared", "undeclaredPath", "undeclaredMethod"})
+        String operation;
+
+        GatewaySnapshot snapshot;
+        String path;
+        String method;
+
+        @Setup
+        public void setup() {
+            snapshot = GatewaySnapshot.build(List.of(ServiceRegistration.builder("orders")
+                    .baseUrl("http://backend.example.com")
+                    .requireEndpointMatch(requireEndpointMatch)
+                    .endpoints(List.of(EndpointConfig.publicEndpoint("/orders/{id}", Set.of("GET"))))
+                    .build()));
+            path = operation.equals("undeclaredPath") ? "/new-operation" : "/orders/42";
+            method = operation.equals("undeclaredMethod") ? "POST" : "GET";
+        }
+    }
+
+    @Benchmark
+    public void servicePublicationBoundary(PublicationState state, Blackhole bh) {
+        bh.consume(state.snapshot.findServiceRoute("orders", state.path, state.method));
+    }
+
+    @State(Scope.Benchmark)
     public static class GlobPatternState {
         final GlobPatternMatcher matcher = new GlobPatternMatcher();
 

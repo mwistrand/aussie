@@ -36,7 +36,6 @@ import aussie.core.model.common.ValidationResult;
 import aussie.core.model.routing.GatewaySnapshot;
 import aussie.core.model.routing.RouteLookupResult;
 import aussie.core.model.routing.RoutingSnapshotStatus;
-import aussie.core.model.routing.ServiceOnlyMatch;
 import aussie.core.model.service.ConditionalWriteResult;
 import aussie.core.model.service.RegistrationResult;
 import aussie.core.model.service.ServiceConfigEvent;
@@ -867,7 +866,7 @@ public class ServiceRegistry {
      * @param serviceId the service identifier
      * @param path the endpoint path within the service
      * @param method the HTTP method
-     * @return the route, a service-only match, or empty when the service is unknown
+     * @return the route, a permitted service-only match, or empty when the service or operation is unavailable
      */
     public Uni<Optional<RouteLookupResult>> findServiceRouteAsync(String serviceId, String path, String method) {
         return ensureCacheFresh().map(v -> {
@@ -875,15 +874,7 @@ public class ServiceRegistry {
                 return Optional.empty();
             }
 
-            final var snapshot = routingState.get().snapshot();
-            final var serviceRoutes = snapshot.service(serviceId);
-            if (serviceRoutes.isEmpty()) {
-                return Optional.empty();
-            }
-
-            final var route = snapshot.match(serviceId, normalizePath(path), method.toUpperCase());
-            return Optional.<RouteLookupResult>ofNullable(route)
-                    .or(() -> Optional.of(new ServiceOnlyMatch(serviceRoutes.get())));
+            return routingState.get().snapshot().findServiceRoute(serviceId, normalizePath(path), method.toUpperCase());
         });
     }
 
@@ -938,13 +929,7 @@ public class ServiceRegistry {
         final var routes = currentSnapshot.service(serviceId);
 
         if (routes.isPresent()) {
-            // Pass-through mode: /demo-service/api/users -> match /api/users against demo-service
-            final var service = routes.get();
-            final var match = currentSnapshot.match(serviceId, normalizePath(endpointPath), method.toUpperCase());
-            if (match != null) {
-                return Optional.of(match);
-            }
-            return Optional.of(new ServiceOnlyMatch(service));
+            return currentSnapshot.findServiceRoute(serviceId, normalizePath(endpointPath), method.toUpperCase());
         }
 
         // Implicit gateway mode: No matching serviceId found, so treat the path as an

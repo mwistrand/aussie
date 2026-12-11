@@ -1,4 +1,5 @@
 {
+  "requireEndpointMatch": true,
   "serviceId": "contract-fixture-service",
   "displayName": "Contract Fixture Service",
   "baseUrl": "http://backend.local:8081",

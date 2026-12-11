@@ -35,6 +35,7 @@ import aussie.core.model.timeout.ServiceTimeoutConfig;
  * @param rateLimitConfig     service-level rate limiting configuration
  * @param samplingConfig      service-level OTel sampling configuration
  * @param timeoutConfig       service-level timeout configuration
+ * @param requireEndpointMatch require a declared endpoint path and method (default false)
  */
 public record ServiceRegistrationRequest(
         @Min(value = 1, message = "version must be at least 1")
@@ -61,7 +62,8 @@ public record ServiceRegistrationRequest(
         @Valid ServicePermissionPolicyDto permissionPolicy,
         @Valid ServiceRateLimitConfigDto rateLimitConfig,
         @Valid ServiceSamplingConfigDto samplingConfig,
-        @Valid ServiceTimeoutConfigDto timeoutConfig) {
+        @Valid ServiceTimeoutConfigDto timeoutConfig,
+        Boolean requireEndpointMatch) {
     /**
      * Convert this DTO to a {@link ServiceRegistration} domain model.
      *
@@ -122,6 +124,7 @@ public record ServiceRegistrationRequest(
                 samplingConfigModel,
                 Optional.empty(), // securityHeadersConfig - not set via registration request
                 timeoutConfigModel,
-                version == null ? 1L : version); // New registrations start at version 1
+                version == null ? 1L : version,
+                Boolean.TRUE.equals(requireEndpointMatch));
     }
 }

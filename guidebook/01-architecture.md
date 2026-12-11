@@ -437,6 +437,12 @@ public sealed interface RouteLookupResult permits RouteMatch, ServiceOnlyMatch {
 
 `RouteLookupResult` demonstrates a more sophisticated use of sealed interfaces. It has exactly two permitted subtypes (`RouteMatch` and `ServiceOnlyMatch`), and it provides default method implementations that resolve effective configuration by checking the endpoint first and falling back to service defaults. This pushes configuration resolution logic into the type itself rather than scattering it across calling code.
 
+Service-ID route lookup in `GatewaySnapshot.findServiceRoute` returns a
+`ServiceOnlyMatch` only when `requireEndpointMatch` is false. When it is true, an
+undeclared path or method yields an empty lookup before authentication or proxy
+planning. Both registry lookup paths use this boundary; gateway routing already
+requires a declared endpoint. See [publishing operations](../docs/api/README.md#publish-only-declared-operations).
+
 ### RevocationEvent: Domain Events as Sealed Types
 
 **File:** `/Users/mwistrand/projects/java/aussie/api/src/main/java/aussie/core/model/auth/RevocationEvent.java`
