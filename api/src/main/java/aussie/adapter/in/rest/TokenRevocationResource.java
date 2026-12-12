@@ -220,11 +220,13 @@ public class TokenRevocationResource {
             throw GatewayProblem.badRequest("JTI is required");
         }
 
-        return revocationService.isTokenRevoked(jti).map(revoked -> Response.ok(Map.of(
-                        "jti", jti,
-                        "revoked", revoked,
-                        "checkedAt", Instant.now().toString()))
-                .build());
+        return revocationService
+                .isTokenRevoked(jti)
+                .map(revoked -> Response.ok(Map.of(
+                                "jti", jti,
+                                "revoked", revoked,
+                                "checkedAt", Instant.now().toString()))
+                        .build());
     }
 
     /**

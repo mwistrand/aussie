@@ -210,29 +210,33 @@ public class ServiceRegistry {
                 .currentGeneration()
                 .flatMap(before -> {
                     durableGeneration.accumulateAndGet(before, Math::max);
-                    return repository.findAll().flatMap(registrations -> repository
-                            .currentGeneration()
-                            .flatMap(after -> {
-                                durableGeneration.accumulateAndGet(after, Math::max);
-                                if (before.longValue() != after.longValue() && attempt < 4) {
-                                    return refreshRouteCache(attempt + 1);
-                                }
-                                if (before.longValue() != after.longValue()) {
-                                    return Uni.createFrom()
-                                            .failure(new IllegalStateException("Configuration changed during refresh"));
-                                }
-                                final var validRegistrations = registrations.stream()
-                                        .filter(this::isValidForRouting)
-                                        .toList();
-                                final var candidate = GatewaySnapshot.build(validRegistrations);
-                                final var candidateState =
-                                        new RoutingState(candidate, after, checksum(validRegistrations));
-                                routingState.accumulateAndGet(
-                                        candidateState,
-                                        (current, next) -> next.generation() < current.generation() ? current : next);
-                                lastRefreshed.set(Instant.now());
-                                return Uni.createFrom().voidItem();
-                            }));
+                    return repository
+                            .findAll()
+                            .flatMap(registrations -> repository
+                                    .currentGeneration()
+                                    .flatMap(after -> {
+                                        durableGeneration.accumulateAndGet(after, Math::max);
+                                        if (before.longValue() != after.longValue() && attempt < 4) {
+                                            return refreshRouteCache(attempt + 1);
+                                        }
+                                        if (before.longValue() != after.longValue()) {
+                                            return Uni.createFrom()
+                                                    .failure(new IllegalStateException(
+                                                            "Configuration changed during refresh"));
+                                        }
+                                        final var validRegistrations = registrations.stream()
+                                                .filter(this::isValidForRouting)
+                                                .toList();
+                                        final var candidate = GatewaySnapshot.build(validRegistrations);
+                                        final var candidateState =
+                                                new RoutingState(candidate, after, checksum(validRegistrations));
+                                        routingState.accumulateAndGet(
+                                                candidateState,
+                                                (current, next) ->
+                                                        next.generation() < current.generation() ? current : next);
+                                        lastRefreshed.set(Instant.now());
+                                        return Uni.createFrom().voidItem();
+                                    }));
                 })
                 .onFailure()
                 .invoke(error -> lastRejectedGeneration.set(new RoutingSnapshotStatus.RejectedGeneration(
@@ -628,12 +632,15 @@ public class ServiceRegistry {
      */
     public Uni<List<ServiceRegistration>> getServicesAuthorized(int limit, int offset, Set<String> claims) {
         // ponytail: full scan preserves authorization before pagination; add a scoped repository query at scale.
-        return repository.findAll().map(services -> services.stream()
-                .filter(service -> authService.isAuthorizedForService(service, Permission.CONFIG_READ.value(), claims))
-                .sorted(Comparator.comparing(ServiceRegistration::serviceId))
-                .skip(offset)
-                .limit(limit)
-                .toList());
+        return repository
+                .findAll()
+                .map(services -> services.stream()
+                        .filter(service ->
+                                authService.isAuthorizedForService(service, Permission.CONFIG_READ.value(), claims))
+                        .sorted(Comparator.comparing(ServiceRegistration::serviceId))
+                        .skip(offset)
+                        .limit(limit)
+                        .toList());
     }
 
     private RegistrationResult preconditionFailed() {
@@ -657,18 +664,24 @@ public class ServiceRegistry {
     }
 
     private Uni<Void> publishChange(ServiceRegistration service) {
-        schedulePropagation(service.serviceId(), service.version(), () -> refreshRouteCache()
-                .call(() -> eventPublisher.publishServiceChanged(
-                        service.serviceId(), routingState.get().generation()))
-                .call(() -> cache.put(service)));
+        schedulePropagation(
+                service.serviceId(),
+                service.version(),
+                () -> refreshRouteCache()
+                        .call(() -> eventPublisher.publishServiceChanged(
+                                service.serviceId(), routingState.get().generation()))
+                        .call(() -> cache.put(service)));
         return Uni.createFrom().voidItem();
     }
 
     private Uni<Void> publishRemoval(String serviceId, long version) {
-        schedulePropagation(serviceId, version, () -> refreshRouteCache()
-                .call(() -> eventPublisher.publishServiceRemoved(
-                        serviceId, routingState.get().generation()))
-                .call(() -> cache.invalidate(serviceId)));
+        schedulePropagation(
+                serviceId,
+                version,
+                () -> refreshRouteCache()
+                        .call(() -> eventPublisher.publishServiceRemoved(
+                                serviceId, routingState.get().generation()))
+                        .call(() -> cache.invalidate(serviceId)));
         return Uni.createFrom().voidItem();
     }
 

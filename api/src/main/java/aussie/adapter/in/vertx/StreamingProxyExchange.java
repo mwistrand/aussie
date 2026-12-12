@@ -212,8 +212,9 @@ public class StreamingProxyExchange {
         final var body =
                 bounded(exchange.response().toMulti(), limits.maxResponseBodySize(), "Response", responseBytes);
         final Multi<io.vertx.core.buffer.Buffer> output = hasNoResponseBody(exchange.response(), suppressResponseBody)
-                ? body.onItem().transformToMultiAndConcatenate(ignored -> Multi.createFrom()
-                        .<io.vertx.core.buffer.Buffer>empty())
+                ? body.onItem()
+                        .transformToMultiAndConcatenate(
+                                ignored -> Multi.createFrom().<io.vertx.core.buffer.Buffer>empty())
                 : body.map(Buffer::getDelegate);
         return output.onFailure()
                 .invoke(ignored -> reset(exchange.response().request()))

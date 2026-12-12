@@ -159,10 +159,11 @@ public class TranslationConfigResource {
     @Path("/active")
     @PermissionsAllowed({Permission.TRANSLATION_CONFIG_READ_VALUE, Permission.ADMIN_VALUE})
     public Uni<Response> getActiveConfig() {
-        return configService.getActive().map(opt -> opt.map(
-                        version -> Response.ok(TranslationConfigVersionDto.fromModel(version))
+        return configService
+                .getActive()
+                .map(opt -> opt.map(version -> Response.ok(TranslationConfigVersionDto.fromModel(version))
                                 .build())
-                .orElseThrow(() -> GatewayProblem.notFound("No active translation configuration")));
+                        .orElseThrow(() -> GatewayProblem.notFound("No active translation configuration")));
     }
 
     /**
@@ -177,9 +178,11 @@ public class TranslationConfigResource {
     public Uni<List<TranslationConfigVersionSummaryDto>> listVersions(
             @QueryParam("limit") @DefaultValue("50") int limit, @QueryParam("offset") @DefaultValue("0") int offset) {
         AdminPagination.validate(limit, offset);
-        return configService.listVersions(limit, offset).map(versions -> versions.stream()
-                .map(TranslationConfigVersionSummaryDto::fromModel)
-                .toList());
+        return configService
+                .listVersions(limit, offset)
+                .map(versions -> versions.stream()
+                        .map(TranslationConfigVersionSummaryDto::fromModel)
+                        .toList());
     }
 
     /**
@@ -192,10 +195,11 @@ public class TranslationConfigResource {
     @Path("/{versionId}")
     @PermissionsAllowed({Permission.TRANSLATION_CONFIG_READ_VALUE, Permission.ADMIN_VALUE})
     public Uni<Response> getVersion(@PathParam("versionId") String versionId) {
-        return configService.getById(versionId).map(opt -> opt.map(
-                        version -> Response.ok(TranslationConfigVersionDto.fromModel(version))
+        return configService
+                .getById(versionId)
+                .map(opt -> opt.map(version -> Response.ok(TranslationConfigVersionDto.fromModel(version))
                                 .build())
-                .orElseThrow(() -> GatewayProblem.resourceNotFound("TranslationConfigVersion", versionId)));
+                        .orElseThrow(() -> GatewayProblem.resourceNotFound("TranslationConfigVersion", versionId)));
     }
 
     /**

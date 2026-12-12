@@ -70,8 +70,9 @@ class RoleTest {
         @DisplayName("should make permissions immutable")
         void shouldMakePermissionsImmutable() {
             final var role = new Role("test-role", "Display", null, Set.of("perm1"), null, null);
-            assertThrows(UnsupportedOperationException.class, () -> role.permissions()
-                    .add("perm2"));
+            assertThrows(
+                    UnsupportedOperationException.class,
+                    () -> role.permissions().add("perm2"));
         }
 
         @Test

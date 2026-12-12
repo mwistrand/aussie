@@ -16,6 +16,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
+import com.github.dockerjava.api.model.Volume;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testcontainers.Testcontainers;
@@ -94,10 +95,6 @@ public final class E2EHarness {
         if (!Files.exists(demoDir.resolve("server.js"))) {
             throw new IllegalStateException("demo/server.js not found at " + demoDir);
         }
-        if (!Files.exists(demoDir.resolve("node_modules"))) {
-            throw new IllegalStateException(
-                    "demo/node_modules missing - run `npm install` in demo/ before :e2eTest. Path: " + demoDir);
-        }
         // Bind-mounting demo/ exposes any stale Next.js dev-mode state to the
         // containerized node process. The .next/dev/lock left over from a prior
         // `npm run dev` makes the new instance abort immediately. Wipe the dev
@@ -132,11 +129,13 @@ public final class E2EHarness {
                 .withExposedPorts(3000)
                 .withWorkingDirectory("/app")
                 .withFileSystemBind(demoDir.toAbsolutePath().toString(), "/app", BindMode.READ_WRITE)
+                // Native dependencies must match the container's architecture and libc.
+                .withCreateContainerCmdModifier(cmd -> cmd.withVolumes(new Volume("/app/node_modules")))
                 .withEnv("NODE_ENV", "development")
                 .withEnv("HOSTNAME", "0.0.0.0")
                 .withEnv("DEMO_TEST_API_ENABLED", "true")
                 .withEnv("DEMO_TEST_API_TOKEN", DEMO_TEST_API_TOKEN)
-                .withCommand("node", "server.js")
+                .withCommand("sh", "-c", "npm ci --include=optional && exec node server.js")
                 .waitingFor(Wait.forHttp("/api/health").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(2)))
                 .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger("e2e.demo")));
 

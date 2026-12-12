@@ -394,10 +394,12 @@ public class WebSocketGateway {
                                                             config,
                                                             authSessionId,
                                                             userId,
-                                                            auth.token().flatMap(token -> token.identityTokenId()
-                                                                    .or(() -> claim(token, "jti"))),
-                                                            auth.token().flatMap(token -> token.identityIssuedAt()
-                                                                    .or(() -> instantClaim(token, "iat"))),
+                                                            auth.token()
+                                                                    .flatMap(token -> token.identityTokenId()
+                                                                            .or(() -> claim(token, "jti"))),
+                                                            auth.token()
+                                                                    .flatMap(token -> token.identityIssuedAt()
+                                                                            .or(() -> instantClaim(token, "iat"))),
                                                             auth.token().map(token -> token.expiresAt()),
                                                             messageRateLimit,
                                                             cleanup);
@@ -668,8 +670,10 @@ public class WebSocketGateway {
 
     private WebSocketUpgradeRequest buildRequest(String path, RoutingContext ctx) {
         var headers = new HashMap<String, List<String>>();
-        ctx.request().headers().forEach(entry -> headers.computeIfAbsent(entry.getKey(), k -> new ArrayList<>())
-                .add(entry.getValue()));
+        ctx.request()
+                .headers()
+                .forEach(entry -> headers.computeIfAbsent(entry.getKey(), k -> new ArrayList<>())
+                        .add(entry.getValue()));
 
         var clientIp = clientContextResolver.getOrCompute(ctx).resolvedIp();
         final var lookup = ctx.get(RouteContextAttributes.LOOKUP);

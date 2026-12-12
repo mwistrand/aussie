@@ -314,7 +314,7 @@ class PassThroughIntegrationTest {
                     .defaultAuthRequired(false)
                     .endpoints(List.of())
                     .build();
-            serviceRegistry.register(service).await().atMost(java.time.Duration.ofSeconds(5));
+            registerService(service);
 
             given().when()
                     .get("/unreachable-service/api/health")
@@ -337,7 +337,7 @@ class PassThroughIntegrationTest {
                     .endpoints(List.of())
                     .timeoutConfig(ServiceTimeoutConfig.of(Duration.ofMillis(50)))
                     .build();
-            serviceRegistry.register(service).await().atMost(Duration.ofSeconds(5));
+            registerService(service);
 
             given().when()
                     .get("/slow-service/api/slow")
@@ -402,7 +402,7 @@ class PassThroughIntegrationTest {
                     .endpoints(List.of())
                     .accessConfig(accessConfig)
                     .build();
-            serviceRegistry.register(service).await().atMost(java.time.Duration.ofSeconds(5));
+            registerService(service);
 
             given().header("X-Forwarded-For", "203.0.113.50")
                     .when()
@@ -428,7 +428,7 @@ class PassThroughIntegrationTest {
                     .endpoints(List.of())
                     .accessConfig(accessConfig)
                     .build();
-            serviceRegistry.register(service).await().atMost(java.time.Duration.ofSeconds(5));
+            registerService(service);
 
             given().header("X-Forwarded-For", "10.10.1.1")
                     .when()
@@ -467,7 +467,7 @@ class PassThroughIntegrationTest {
                     .defaultAuthRequired(false)
                     .endpoints(List.of(endpoint))
                     .build();
-            serviceRegistry.register(service).await().atMost(java.time.Duration.ofSeconds(5));
+            registerService(service);
 
             given().when()
                     .get("/mixed-service/api/health")
@@ -547,9 +547,10 @@ class PassThroughIntegrationTest {
                         EndpointConfig.publicEndpoint("/new-operation", Set.of("GET"))))
                 .build();
         serviceRegistry.register(update).await().atMost(Duration.ofSeconds(5));
-        await().atMost(Duration.ofSeconds(5)).until(() -> serviceRegistry
-                .findRoute("/strict/new-operation", "GET")
-                .isPresent());
+        await().atMost(Duration.ofSeconds(5))
+                .until(() -> serviceRegistry
+                        .findRoute("/strict/new-operation", "GET")
+                        .isPresent());
         for (final var prefix : List.of("/strict", "/gateway")) {
             assertEquals(200, given().get(prefix + "/new-operation").statusCode());
             assertEquals(200, given().post(prefix + "/published").statusCode());
@@ -569,9 +570,14 @@ class PassThroughIntegrationTest {
                 .defaultAuthRequired(false)
                 .endpoints(List.of())
                 .build();
-        serviceRegistry.register(service).await().atMost(java.time.Duration.ofSeconds(5));
+        registerService(service);
+    }
+
+    private void registerService(ServiceRegistration service) {
+        serviceRegistry.register(service).await().atMost(Duration.ofSeconds(5));
         await().atMost(Duration.ofSeconds(5))
-                .until(() ->
-                        serviceRegistry.findRoute("/" + serviceId + "/", "GET").isPresent());
+                .until(() -> serviceRegistry
+                        .findRoute("/" + service.serviceId() + "/", "GET")
+                        .isPresent());
     }
 }

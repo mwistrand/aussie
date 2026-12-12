@@ -189,12 +189,11 @@ class WebSocketProxySessionTest {
                 assertTrue(created.await(1, TimeUnit.SECONDS));
 
                 for (var i = 0; i < 16; i++) {
-                    final var reason =
-                            switch (i % 3) {
-                                case 0 -> "logout";
-                                case 1 -> "revoked";
-                                default -> "shutdown";
-                            };
+                    final var reason = switch (i % 3) {
+                        case 0 -> "logout";
+                        case 1 -> "revoked";
+                        default -> "shutdown";
+                    };
                     final var code = (short) (i % 3 == 1 ? 1008 : 1000);
                     workerPool.submit(() -> {
                         workersReady.countDown();

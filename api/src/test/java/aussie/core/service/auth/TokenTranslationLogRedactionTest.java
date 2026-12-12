@@ -85,9 +85,11 @@ class TokenTranslationLogRedactionTest {
         when(provider.translate("issuer", "subject", Map.of("jti", "token")))
                 .thenReturn(Uni.createFrom().failure(new IllegalStateException(secret)));
 
-        assertThrows(RuntimeException.class, () -> service.translate("issuer", "subject", Map.of("jti", "token"))
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        assertThrows(
+                RuntimeException.class,
+                () -> service.translate("issuer", "subject", Map.of("jti", "token"))
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         assertTrue(handler.text().contains("IllegalStateException"), "expected to capture the redacted error type");
         assertFalse(handler.text().contains(secret));

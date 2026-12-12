@@ -181,10 +181,12 @@ class CredentialAuthenticationMechanismTest {
     void rejectsAmbiguousUnprefixedCredentialByDefault() {
         when(headers.getAll("Authorization")).thenReturn(List.of("Bearer legacy-key"));
 
-        assertThrows(AuthenticationFailedException.class, () -> mechanism(false)
-                .authenticate(routingContext, identityProviderManager)
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        assertThrows(
+                AuthenticationFailedException.class,
+                () -> mechanism(false)
+                        .authenticate(routingContext, identityProviderManager)
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         verify(identityProviderManager, never()).authenticate(any());
         verify(securityMonitor).recordAuthFailure("192.0.2.1", "ambiguous_credential", "bearer");
@@ -208,10 +210,12 @@ class CredentialAuthenticationMechanismTest {
     void compatibilityWindowRejectsCredentialsBelowTheLegacyMinimum() {
         when(headers.getAll("Authorization")).thenReturn(List.of("Bearer opaque-token"));
 
-        assertThrows(AuthenticationFailedException.class, () -> mechanism(true)
-                .authenticate(routingContext, identityProviderManager)
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        assertThrows(
+                AuthenticationFailedException.class,
+                () -> mechanism(true)
+                        .authenticate(routingContext, identityProviderManager)
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         verify(identityProviderManager, never()).authenticate(any());
     }
@@ -221,10 +225,12 @@ class CredentialAuthenticationMechanismTest {
         when(headers.getAll("Authorization")).thenReturn(List.of("Bearer " + VERSIONED_KEY));
         when(cookieManager.hasSessionCookie(request)).thenReturn(true);
 
-        assertThrows(AuthenticationFailedException.class, () -> mechanism(false)
-                .authenticate(routingContext, identityProviderManager)
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        assertThrows(
+                AuthenticationFailedException.class,
+                () -> mechanism(false)
+                        .authenticate(routingContext, identityProviderManager)
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         verify(identityProviderManager, never()).authenticate(any());
         verify(sessionManagement, never()).getSession(any());
@@ -235,10 +241,12 @@ class CredentialAuthenticationMechanismTest {
     void rejectsDuplicateAuthorizationHeaders() {
         when(headers.getAll("Authorization")).thenReturn(List.of("Bearer " + VERSIONED_KEY, "Bearer " + VERSIONED_KEY));
 
-        assertThrows(AuthenticationFailedException.class, () -> mechanism(false)
-                .authenticate(routingContext, identityProviderManager)
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        assertThrows(
+                AuthenticationFailedException.class,
+                () -> mechanism(false)
+                        .authenticate(routingContext, identityProviderManager)
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         verify(identityProviderManager, never()).authenticate(any());
     }
@@ -271,10 +279,12 @@ class CredentialAuthenticationMechanismTest {
         when(sessionManagement.getSession("missing"))
                 .thenReturn(Uni.createFrom().item(Optional.empty()));
 
-        assertThrows(AuthenticationFailedException.class, () -> mechanism(false)
-                .authenticate(routingContext, identityProviderManager)
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        assertThrows(
+                AuthenticationFailedException.class,
+                () -> mechanism(false)
+                        .authenticate(routingContext, identityProviderManager)
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         verify(metrics).recordAuthFailure("invalid_session", "192.0.2.1");
     }

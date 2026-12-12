@@ -58,9 +58,11 @@ class UpstreamAddressResolverTest {
     void rejectsMixedAnswers() throws Exception {
         final var resolver = resolver(false, address("93.184.216.34"), address("127.0.0.1"));
 
-        assertThrows(EgressPolicyException.class, () -> resolver.resolve(URI.create("https://example.com"))
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        assertThrows(
+                EgressPolicyException.class,
+                () -> resolver.resolve(URI.create("https://example.com"))
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
     }
 
     @Test
@@ -73,9 +75,11 @@ class UpstreamAddressResolverTest {
         bytes[15] = 1;
         final var resolver = resolver(false, InetAddress.getByAddress(bytes));
 
-        assertThrows(EgressPolicyException.class, () -> resolver.resolve(URI.create("https://example.com"))
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        assertThrows(
+                EgressPolicyException.class,
+                () -> resolver.resolve(URI.create("https://example.com"))
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
     }
 
     @Test
@@ -83,9 +87,11 @@ class UpstreamAddressResolverTest {
     void rejectsReservedIpv6Address() throws Exception {
         final var resolver = resolver(false, address("4000::1"));
 
-        assertThrows(EgressPolicyException.class, () -> resolver.resolve(URI.create("https://example.com"))
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        assertThrows(
+                EgressPolicyException.class,
+                () -> resolver.resolve(URI.create("https://example.com"))
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
     }
 
     @Test
@@ -94,9 +100,11 @@ class UpstreamAddressResolverTest {
         for (final var value : List.of("fd00:ec2::254", "fd20:ce::254")) {
             final var resolver = resolver(true, address(value));
 
-            assertThrows(EgressPolicyException.class, () -> resolver.resolve(URI.create("http://metadata.example"))
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    EgressPolicyException.class,
+                    () -> resolver.resolve(URI.create("http://metadata.example"))
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
         }
     }
 
@@ -106,9 +114,11 @@ class UpstreamAddressResolverTest {
         for (final var value : List.of("2001:100::1", "2002:7f00:1::")) {
             final var resolver = resolver(false, address(value));
 
-            assertThrows(EgressPolicyException.class, () -> resolver.resolve(URI.create("https://example.com"))
-                    .await()
-                    .atMost(Duration.ofSeconds(5)));
+            assertThrows(
+                    EgressPolicyException.class,
+                    () -> resolver.resolve(URI.create("https://example.com"))
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
         }
     }
 
@@ -199,9 +209,11 @@ class UpstreamAddressResolverTest {
 
         final var first = resolver.resolve(URI.create("https://example.com")).subscribeAsCompletionStage();
         assertTrue(entered.await(5, TimeUnit.SECONDS));
-        assertThrows(EgressPolicyException.class, () -> resolver.resolve(URI.create("https://other.example"))
-                .await()
-                .atMost(Duration.ofSeconds(5)));
+        assertThrows(
+                EgressPolicyException.class,
+                () -> resolver.resolve(URI.create("https://other.example"))
+                        .await()
+                        .atMost(Duration.ofSeconds(5)));
 
         release.countDown();
         first.toCompletableFuture().get(5, TimeUnit.SECONDS);
@@ -240,9 +252,11 @@ class UpstreamAddressResolverTest {
                 ExecutionException.class, () -> first.toCompletableFuture().get(5, TimeUnit.SECONDS));
         assertTrue(timeout.getCause() instanceof EgressPolicyException);
 
-        assertThrows(EgressPolicyException.class, () -> resolver.resolve(URI.create("https://other.example"))
-                .await()
-                .atMost(Duration.ofSeconds(1)));
+        assertThrows(
+                EgressPolicyException.class,
+                () -> resolver.resolve(URI.create("https://other.example"))
+                        .await()
+                        .atMost(Duration.ofSeconds(1)));
 
         release.countDown();
         assertTrue(finished.await(5, TimeUnit.SECONDS));

@@ -88,20 +88,24 @@ class ServiceRegistrationTest {
         @Test
         @DisplayName("Should throw when serviceId is null")
         void shouldThrowWhenServiceIdNull() {
-            assertThrows(IllegalArgumentException.class, () -> ServiceRegistration.builder(null)
-                    .baseUrl("http://localhost:8080")
-                    .endpoints(List.of())
-                    .build());
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> ServiceRegistration.builder(null)
+                            .baseUrl("http://localhost:8080")
+                            .endpoints(List.of())
+                            .build());
         }
 
         @Test
         @DisplayName("Should throw when baseUrl is null")
         void shouldThrowWhenBaseUrlNull() {
             // URI.create(null) throws NullPointerException
-            assertThrows(NullPointerException.class, () -> ServiceRegistration.builder("my-service")
-                    .baseUrl((String) null)
-                    .endpoints(List.of())
-                    .build());
+            assertThrows(
+                    NullPointerException.class,
+                    () -> ServiceRegistration.builder("my-service")
+                            .baseUrl((String) null)
+                            .endpoints(List.of())
+                            .build());
         }
 
         @Test
