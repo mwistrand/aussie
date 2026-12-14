@@ -34,3 +34,11 @@ legacy service-ID fallback routing; `true` requires a declared path and method.
 Upgrade every gateway replica and registration-writing client before enabling the
 setting: older replicas do not enforce this publication boundary, and older clients
 may omit it when replacing a registration.
+
+### V22: Service lifecycle
+
+`V22__add_lifecycle.cql` adds a nullable `lifecycle` text column containing the
+service lifecycle JSON. Apply this migration before deploying lifecycle-aware
+API instances. Existing null values preserve current behavior. Endpoint lifecycle
+configuration is stored in the existing endpoints JSON column. No Redis schema
+migration is needed. See [Lifecycle configuration](../api/lifecycle.md).

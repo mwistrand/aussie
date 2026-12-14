@@ -5,6 +5,11 @@
   "baseUrl": "http://demo:3000",
   "defaultVisibility": "PRIVATE",
   "defaultAuthRequired": true,
+  "lifecycle": {
+    "deprecation": "2027-01-01T00:00:00Z",
+    "sunset": "2027-07-01T00:00:00Z",
+    "documentation": "https://docs.example.com/migrate-v2"
+  },
   "endpoints": [
     {
       "path": "/api/health",
@@ -14,6 +19,10 @@
     },
     {
       "path": "/api/users",
+      "lifecycle": {
+        "deprecation": "2027-01-01T00:00:00Z",
+        "sunset": "2027-04-01T00:00:00Z"
+      },
       "methods": ["GET", "POST"],
       "visibility": "PUBLIC",
       "audience": "demo-service",

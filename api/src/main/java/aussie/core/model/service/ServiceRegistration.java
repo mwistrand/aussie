@@ -9,6 +9,7 @@ import aussie.core.model.auth.ServicePermissionPolicy;
 import aussie.core.model.auth.VisibilityRule;
 import aussie.core.model.common.CorsConfig;
 import aussie.core.model.common.ServiceSecurityHeadersConfig;
+import aussie.core.model.lifecycle.LifecycleConfig;
 import aussie.core.model.ratelimit.ServiceRateLimitConfig;
 import aussie.core.model.routing.EndpointConfig;
 import aussie.core.model.routing.EndpointVisibility;
@@ -69,8 +70,49 @@ public record ServiceRegistration(
         Optional<ServiceSecurityHeadersConfig> securityHeadersConfig,
         Optional<ServiceTimeoutConfig> timeoutConfig,
         long version,
-        boolean requireEndpointMatch) {
+        boolean requireEndpointMatch,
+        Optional<LifecycleConfig> lifecycle) {
+    public ServiceRegistration(
+            String serviceId,
+            String displayName,
+            URI baseUrl,
+            String routePrefix,
+            EndpointVisibility defaultVisibility,
+            boolean defaultAuthRequired,
+            List<VisibilityRule> visibilityRules,
+            List<EndpointConfig> endpoints,
+            Optional<ServiceAccessConfig> accessConfig,
+            Optional<CorsConfig> corsConfig,
+            Optional<ServicePermissionPolicy> permissionPolicy,
+            Optional<ServiceRateLimitConfig> rateLimitConfig,
+            Optional<ServiceSamplingConfig> samplingConfig,
+            Optional<ServiceSecurityHeadersConfig> securityHeadersConfig,
+            Optional<ServiceTimeoutConfig> timeoutConfig,
+            long version,
+            boolean requireEndpointMatch) {
+        this(
+                serviceId,
+                displayName,
+                baseUrl,
+                routePrefix,
+                defaultVisibility,
+                defaultAuthRequired,
+                visibilityRules,
+                endpoints,
+                accessConfig,
+                corsConfig,
+                permissionPolicy,
+                rateLimitConfig,
+                samplingConfig,
+                securityHeadersConfig,
+                timeoutConfig,
+                version,
+                requireEndpointMatch,
+                Optional.empty());
+    }
+
     public ServiceRegistration {
+        lifecycle = lifecycle == null ? Optional.empty() : lifecycle;
         if (serviceId == null || serviceId.isBlank()) {
             throw new IllegalArgumentException("Service ID cannot be null or blank");
         }
@@ -113,6 +155,12 @@ public record ServiceRegistration(
         if (timeoutConfig == null) {
             timeoutConfig = Optional.empty();
         }
+        final var serviceLifecycle = lifecycle.orElse(LifecycleConfig.EMPTY);
+        for (final var endpoint : endpoints) {
+            final var endpointLifecycle = endpoint.lifecycle().orElse(LifecycleConfig.EMPTY);
+            endpointLifecycle.validateWithin(serviceLifecycle);
+            endpointLifecycle.inherit(serviceLifecycle);
+        }
         if (version < 0) {
             version = 1;
         }
@@ -139,7 +187,8 @@ public record ServiceRegistration(
                 securityHeadersConfig,
                 timeoutConfig,
                 version + 1,
-                requireEndpointMatch);
+                requireEndpointMatch,
+                lifecycle);
     }
 
     /**
@@ -163,7 +212,8 @@ public record ServiceRegistration(
                 securityHeadersConfig,
                 timeoutConfig,
                 version,
-                requireEndpointMatch);
+                requireEndpointMatch,
+                lifecycle);
     }
 
     /**
@@ -187,7 +237,8 @@ public record ServiceRegistration(
                 securityHeadersConfig,
                 timeoutConfig,
                 version,
-                requireEndpointMatch);
+                requireEndpointMatch,
+                lifecycle);
     }
 
     /**
@@ -211,7 +262,8 @@ public record ServiceRegistration(
                 securityHeadersConfig,
                 timeoutConfig,
                 version,
-                requireEndpointMatch);
+                requireEndpointMatch,
+                lifecycle);
     }
 
     /**
@@ -235,7 +287,8 @@ public record ServiceRegistration(
                 Optional.ofNullable(config),
                 timeoutConfig,
                 version,
-                requireEndpointMatch);
+                requireEndpointMatch,
+                lifecycle);
     }
 
     /**
@@ -259,7 +312,8 @@ public record ServiceRegistration(
                 securityHeadersConfig,
                 Optional.ofNullable(config),
                 version,
-                requireEndpointMatch);
+                requireEndpointMatch,
+                lifecycle);
     }
 
     /**
@@ -312,6 +366,7 @@ public record ServiceRegistration(
         private ServiceTimeoutConfig timeoutConfig;
         private long version = 1;
         private boolean requireEndpointMatch;
+        private LifecycleConfig lifecycle;
 
         private Builder(String serviceId) {
             this.serviceId = serviceId;
@@ -397,6 +452,11 @@ public record ServiceRegistration(
             return this;
         }
 
+        public Builder lifecycle(LifecycleConfig lifecycle) {
+            this.lifecycle = lifecycle;
+            return this;
+        }
+
         public Builder version(long version) {
             this.version = version;
             return this;
@@ -420,7 +480,8 @@ public record ServiceRegistration(
                     Optional.ofNullable(securityHeadersConfig),
                     Optional.ofNullable(timeoutConfig),
                     version,
-                    requireEndpointMatch);
+                    requireEndpointMatch,
+                    Optional.ofNullable(lifecycle));
         }
     }
 }

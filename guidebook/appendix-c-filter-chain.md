@@ -399,3 +399,13 @@ When a request is rejected and you need to identify which filter is responsible,
 4. **Check the response body format.** `AccessControlFilter`, `RateLimitFilter`, and `TransportRequestValidationFilter` use RFC 9457 Problem Details format (JSON with `type`, `title`, `status`, `detail` fields). Quarkus Security supplies authentication challenges. `CorsFilter` and `SecurityHeadersFilter` never generate response bodies on their own.
 
 5. **Enable DEBUG logging** for the relevant filter class. Every filter logs its decision at DEBUG or TRACE level, including the reason for pass-through or rejection.
+
+## Lifecycle enforcement
+
+`LifecycleFilter` runs at priority 103, after route resolution (105) and before
+CORS (100), authentication, and WebSocket upgrades. It reads the resolved route,
+inherits service lifecycle fields into the endpoint policy, attaches RFC lifecycle
+headers at response commit, and returns 410 when the sunset is reached. No upstream
+connection is opened for retired resources. Before ending a sunset response, it
+uses `CorsFilter` to apply the resolved CORS policy, including exposed headers.
+This preserves the 410 status for OPTIONS without invoking successful preflight handling. See [lifecycle configuration](../docs/api/lifecycle.md).

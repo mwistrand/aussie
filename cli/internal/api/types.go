@@ -2,6 +2,7 @@ package api
 
 // ServiceRegistration represents the full service registration request.
 type ServiceRegistration struct {
+	Lifecycle            *LifecycleConfig         `json:"lifecycle,omitempty"`
 	RequireEndpointMatch bool                     `json:"requireEndpointMatch,omitempty"`
 	Version              int64                    `json:"version"`
 	ServiceID            string                   `json:"serviceId"`
@@ -27,6 +28,7 @@ type VisibilityRule struct {
 
 // EndpointConfig defines an endpoint configuration.
 type EndpointConfig struct {
+	Lifecycle       *LifecycleConfig         `json:"lifecycle,omitempty"`
 	Path            string                   `json:"path"`
 	Methods         []string                 `json:"methods,omitempty"`
 	Visibility      string                   `json:"visibility,omitempty"`
@@ -99,6 +101,7 @@ type RateLimitValues struct {
 
 // ServiceResponse represents the API response for a service.
 type ServiceResponse struct {
+	Lifecycle         *LifecycleConfig     `json:"lifecycle,omitempty"`
 	ServiceID         string               `json:"serviceId"`
 	DisplayName       string               `json:"displayName"`
 	BaseURL           string               `json:"baseUrl"`
@@ -419,4 +422,11 @@ type ClearAllLockoutsResult struct {
 	Status    string `json:"status"`
 	Count     int    `json:"count"`
 	ClearedAt string `json:"clearedAt"`
+}
+
+// LifecycleConfig announces deprecation and the date a resource becomes unavailable.
+type LifecycleConfig struct {
+	Deprecation   string `json:"deprecation,omitempty"`
+	Sunset        string `json:"sunset,omitempty"`
+	Documentation string `json:"documentation,omitempty"`
 }

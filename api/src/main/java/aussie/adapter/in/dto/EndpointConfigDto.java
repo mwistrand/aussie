@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Pattern;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import aussie.adapter.in.validation.ValidEndpointMethods;
+import aussie.core.model.lifecycle.LifecycleConfig;
 import aussie.core.model.ratelimit.EndpointRateLimitConfig;
 import aussie.core.model.routing.EndpointConfig;
 import aussie.core.model.routing.EndpointType;
@@ -56,7 +57,32 @@ public record EndpointConfigDto(
         @JsonProperty("audience") String audience,
         @JsonProperty("rateLimitConfig") @Valid EndpointRateLimitConfigDto rateLimitConfig,
         @JsonProperty("samplingConfig") @Valid EndpointSamplingConfigDto samplingConfig,
-        @JsonProperty("timeoutConfig") @Valid EndpointTimeoutConfigDto timeoutConfig) {
+        @JsonProperty("timeoutConfig") @Valid EndpointTimeoutConfigDto timeoutConfig,
+        @JsonProperty("lifecycle") LifecycleConfig lifecycle) {
+    public EndpointConfigDto(
+            String path,
+            Set<String> methods,
+            String visibility,
+            String pathRewrite,
+            Boolean authRequired,
+            String type,
+            String audience,
+            EndpointRateLimitConfigDto rateLimitConfig,
+            EndpointSamplingConfigDto samplingConfig,
+            EndpointTimeoutConfigDto timeoutConfig) {
+        this(
+                path,
+                methods,
+                visibility,
+                pathRewrite,
+                authRequired,
+                type,
+                audience,
+                rateLimitConfig,
+                samplingConfig,
+                timeoutConfig,
+                null);
+    }
 
     /**
      * DTO for endpoint-specific rate limit configuration.
@@ -178,7 +204,8 @@ public record EndpointConfigDto(
                 rateLimit,
                 sampling,
                 timeout,
-                Optional.ofNullable(audience));
+                Optional.ofNullable(audience),
+                Optional.ofNullable(lifecycle));
     }
 
     public static EndpointConfigDto fromModel(EndpointConfig model) {
@@ -194,6 +221,7 @@ public record EndpointConfigDto(
                         .map(EndpointRateLimitConfigDto::fromModel)
                         .orElse(null),
                 model.samplingConfig().map(EndpointSamplingConfigDto::fromModel).orElse(null),
-                model.timeoutConfig().map(EndpointTimeoutConfigDto::fromModel).orElse(null));
+                model.timeoutConfig().map(EndpointTimeoutConfigDto::fromModel).orElse(null),
+                model.lifecycle().orElse(null));
     }
 }

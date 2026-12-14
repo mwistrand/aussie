@@ -58,6 +58,37 @@ class CassandraServiceRegistrationRepositoryTest {
         assertEquals(storedValue.equals("true"), registration.requireEndpointMatch());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void readsLifecycleIncludingLegacyNull(boolean configured) {
+        final var session = mock(CqlSession.class);
+        final var statement = mock(PreparedStatement.class);
+        final var bound = mock(BoundStatement.class);
+        final var result = mock(AsyncResultSet.class);
+        final var row = mock(Row.class);
+        when(session.prepare(anyString())).thenReturn(statement);
+        when(statement.bind(any(Object[].class))).thenReturn(bound);
+        when(session.executeAsync(bound)).thenReturn(CompletableFuture.completedFuture(result));
+        when(result.one()).thenReturn(row);
+        when(row.getString("service_id")).thenReturn("orders");
+        when(row.getString("display_name")).thenReturn("Orders");
+        when(row.getString("base_url")).thenReturn("http://192.0.2.10");
+        when(row.getString("default_visibility")).thenReturn("PRIVATE");
+        when(row.isNull("lifecycle")).thenReturn(!configured);
+        when(row.getString("lifecycle")).thenReturn("{\"sunset\":\"2027-07-01T00:00:00Z\"}");
+        final var registration = new CassandraServiceRegistrationRepository(new ObjectMapper(), session)
+                .findById("orders")
+                .await()
+                .atMost(TIMEOUT)
+                .orElseThrow();
+        assertEquals(configured, registration.lifecycle().isPresent());
+        if (configured) {
+            assertEquals(
+                    "2027-07-01T00:00:00Z",
+                    registration.lifecycle().orElseThrow().sunset());
+        }
+    }
+
     @Test
     void shouldReleaseRouteMutationAuthorityAfterMutation() {
         final var session = mock(CqlSession.class);
