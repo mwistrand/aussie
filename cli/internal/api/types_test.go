@@ -320,3 +320,25 @@ func mustJSON(t *testing.T, value any) []byte {
 	}
 	return data
 }
+
+func TestLifecycleRegistrationRoundTrip(t *testing.T) {
+	raw := []byte(`{"serviceId":"legacy","baseUrl":"https://example.com","lifecycle":{"deprecation":"2027-01-01T00:00:00Z","sunset":"2027-07-01T00:00:00Z","documentation":"https://example.com/migrate"},"endpoints":[{"path":"/legacy","methods":["GET"],"lifecycle":{"sunset":"2027-04-01T00:00:00Z"}}]}`)
+	var registration ServiceRegistration
+	if err := json.Unmarshal(raw, &registration); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(registration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored ServiceRegistration
+	if err := json.Unmarshal(encoded, &restored); err != nil {
+		t.Fatal(err)
+	}
+	if restored.Lifecycle == nil || restored.Lifecycle.Deprecation != "2027-01-01T00:00:00Z" || restored.Lifecycle.Documentation != "https://example.com/migrate" {
+		t.Fatal("service lifecycle lost")
+	}
+	if len(restored.Endpoints) != 1 || restored.Endpoints[0].Lifecycle == nil || restored.Endpoints[0].Lifecycle.Sunset != "2027-04-01T00:00:00Z" {
+		t.Fatal("endpoint lifecycle lost")
+	}
+}

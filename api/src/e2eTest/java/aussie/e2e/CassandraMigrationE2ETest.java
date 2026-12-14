@@ -103,7 +103,7 @@ final class CassandraMigrationE2ETest {
         try (var session = session(ctx, "aussie")) {
             final var rows = session.execute("SELECT version, status, checksum FROM schema_migrations")
                     .all();
-            final var expectedVersions = IntStream.rangeClosed(2, 21).boxed().collect(Collectors.toSet());
+            final var expectedVersions = IntStream.rangeClosed(2, 22).boxed().collect(Collectors.toSet());
 
             assertEquals(
                     expectedVersions,
@@ -112,6 +112,13 @@ final class CassandraMigrationE2ETest {
                 assertEquals("COMPLETED", row.getString("status"));
                 assertNotNull(row.getString("checksum"));
             });
+            assertNotNull(session.getMetadata()
+                    .getKeyspace("aussie")
+                    .orElseThrow()
+                    .getTable("service_registrations")
+                    .orElseThrow()
+                    .getColumn("lifecycle")
+                    .orElseThrow());
             assertEquals(0, new CassandraMigrationRunner(session, "aussie").runMigrations());
         }
     }
@@ -124,11 +131,11 @@ final class CassandraMigrationE2ETest {
         try (var clusterSession = session(ctx, null)) {
             new CassandraMigrationRunner(clusterSession, keyspace).runKeyspaceMigration();
             try (var keyspaceSession = session(ctx, keyspace)) {
-                assertEquals(20, new CassandraMigrationRunner(keyspaceSession, keyspace).runMigrations());
+                assertEquals(21, new CassandraMigrationRunner(keyspaceSession, keyspace).runMigrations());
                 final var versions = keyspaceSession.execute("SELECT version FROM schema_migrations").all().stream()
                         .map(row -> row.getInt("version"))
                         .collect(Collectors.toSet());
-                assertEquals(IntStream.rangeClosed(2, 21).boxed().collect(Collectors.toSet()), versions);
+                assertEquals(IntStream.rangeClosed(2, 22).boxed().collect(Collectors.toSet()), versions);
             }
         } finally {
             try (var clusterSession = session(ctx, null)) {

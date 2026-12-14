@@ -2,6 +2,7 @@ package aussie.adapter.in.dto;
 
 import java.util.List;
 
+import aussie.core.model.lifecycle.LifecycleConfig;
 import aussie.core.model.service.ServiceRegistration;
 
 public record ServiceRegistrationResponse(
@@ -19,7 +20,43 @@ public record ServiceRegistrationResponse(
         ServiceRateLimitConfigDto rateLimitConfig,
         ServiceTimeoutConfigDto timeoutConfig,
         Long version,
-        boolean requireEndpointMatch) {
+        boolean requireEndpointMatch,
+        LifecycleConfig lifecycle) {
+    public ServiceRegistrationResponse(
+            String serviceId,
+            String displayName,
+            String baseUrl,
+            String routePrefix,
+            String defaultVisibility,
+            Boolean defaultAuthRequired,
+            List<VisibilityRuleDto> visibilityRules,
+            List<EndpointConfigDto> endpoints,
+            ServiceAccessConfigDto accessConfig,
+            CorsConfigDto cors,
+            ServicePermissionPolicyDto permissionPolicy,
+            ServiceRateLimitConfigDto rateLimitConfig,
+            ServiceTimeoutConfigDto timeoutConfig,
+            Long version,
+            boolean requireEndpointMatch) {
+        this(
+                serviceId,
+                displayName,
+                baseUrl,
+                routePrefix,
+                defaultVisibility,
+                defaultAuthRequired,
+                visibilityRules,
+                endpoints,
+                accessConfig,
+                cors,
+                permissionPolicy,
+                rateLimitConfig,
+                timeoutConfig,
+                version,
+                requireEndpointMatch,
+                null);
+    }
+
     public static ServiceRegistrationResponse fromModel(ServiceRegistration model) {
         var visibilityRuleDtos = model.visibilityRules().isEmpty()
                 ? null
@@ -62,6 +99,7 @@ public record ServiceRegistrationResponse(
                 rateLimitConfigDto,
                 timeoutConfigDto,
                 model.version(),
-                model.requireEndpointMatch());
+                model.requireEndpointMatch(),
+                model.lifecycle().orElse(null));
     }
 }
