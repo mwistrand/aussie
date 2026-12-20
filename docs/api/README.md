@@ -758,3 +758,5 @@ These paths cannot be used as service IDs:
 - `admin` - Admin API
 - `gateway` - Gateway routing
 - `q` - Quarkus endpoints (health, metrics)
+
+- [Deprecation and sunset](lifecycle.md) — lifecycle dates, migration links, and 410 responses.

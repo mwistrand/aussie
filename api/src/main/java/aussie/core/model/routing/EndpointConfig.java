@@ -6,6 +6,7 @@ import java.util.Set;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import aussie.core.model.lifecycle.LifecycleConfig;
 import aussie.core.model.ratelimit.EndpointRateLimitConfig;
 import aussie.core.model.sampling.EndpointSamplingConfig;
 import aussie.core.model.timeout.EndpointTimeoutConfig;
@@ -34,10 +35,36 @@ public record EndpointConfig(
         @JsonProperty("rateLimitConfig") Optional<EndpointRateLimitConfig> rateLimitConfig,
         @JsonProperty("samplingConfig") Optional<EndpointSamplingConfig> samplingConfig,
         @JsonProperty("timeoutConfig") Optional<EndpointTimeoutConfig> timeoutConfig,
-        @JsonProperty("audience") Optional<String> audience) {
+        @JsonProperty("audience") Optional<String> audience,
+        Optional<LifecycleConfig> lifecycle) {
+    public EndpointConfig(
+            String path,
+            Set<String> methods,
+            EndpointVisibility visibility,
+            Optional<String> pathRewrite,
+            boolean authRequired,
+            EndpointType type,
+            Optional<EndpointRateLimitConfig> rateLimitConfig,
+            Optional<EndpointSamplingConfig> samplingConfig,
+            Optional<EndpointTimeoutConfig> timeoutConfig,
+            Optional<String> audience) {
+        this(
+                path,
+                methods,
+                visibility,
+                pathRewrite,
+                authRequired,
+                type,
+                rateLimitConfig,
+                samplingConfig,
+                timeoutConfig,
+                audience,
+                Optional.empty());
+    }
 
     @JsonCreator
     public EndpointConfig {
+        lifecycle = lifecycle == null ? Optional.empty() : lifecycle;
         if (path == null || path.isBlank()) {
             throw new IllegalArgumentException("Path cannot be null or blank");
         }

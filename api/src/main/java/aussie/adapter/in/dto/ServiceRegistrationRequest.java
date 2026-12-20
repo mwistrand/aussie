@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import aussie.adapter.in.validation.UrlValidator;
 import aussie.core.model.auth.VisibilityRule;
 import aussie.core.model.common.CorsConfig;
+import aussie.core.model.lifecycle.LifecycleConfig;
 import aussie.core.model.routing.EndpointVisibility;
 import aussie.core.model.sampling.ServiceSamplingConfig;
 import aussie.core.model.service.ServiceRegistration;
@@ -63,7 +64,45 @@ public record ServiceRegistrationRequest(
         @Valid ServiceRateLimitConfigDto rateLimitConfig,
         @Valid ServiceSamplingConfigDto samplingConfig,
         @Valid ServiceTimeoutConfigDto timeoutConfig,
-        Boolean requireEndpointMatch) {
+        Boolean requireEndpointMatch,
+        LifecycleConfig lifecycle) {
+    public ServiceRegistrationRequest(
+            Long version,
+            String serviceId,
+            String displayName,
+            String baseUrl,
+            String routePrefix,
+            String defaultVisibility,
+            Boolean defaultAuthRequired,
+            List<VisibilityRuleDto> visibilityRules,
+            List<EndpointConfigDto> endpoints,
+            ServiceAccessConfigDto accessConfig,
+            CorsConfigDto cors,
+            ServicePermissionPolicyDto permissionPolicy,
+            ServiceRateLimitConfigDto rateLimitConfig,
+            ServiceSamplingConfigDto samplingConfig,
+            ServiceTimeoutConfigDto timeoutConfig,
+            Boolean requireEndpointMatch) {
+        this(
+                version,
+                serviceId,
+                displayName,
+                baseUrl,
+                routePrefix,
+                defaultVisibility,
+                defaultAuthRequired,
+                visibilityRules,
+                endpoints,
+                accessConfig,
+                cors,
+                permissionPolicy,
+                rateLimitConfig,
+                samplingConfig,
+                timeoutConfig,
+                requireEndpointMatch,
+                null);
+    }
+
     /**
      * Convert this DTO to a {@link ServiceRegistration} domain model.
      *
@@ -125,6 +164,7 @@ public record ServiceRegistrationRequest(
                 Optional.empty(), // securityHeadersConfig - not set via registration request
                 timeoutConfigModel,
                 version == null ? 1L : version,
-                Boolean.TRUE.equals(requireEndpointMatch));
+                Boolean.TRUE.equals(requireEndpointMatch),
+                Optional.ofNullable(lifecycle));
     }
 }

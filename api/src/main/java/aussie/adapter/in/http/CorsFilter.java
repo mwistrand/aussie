@@ -95,6 +95,22 @@ public class CorsFilter {
         rc.next();
     }
 
+    /** Decorate an early response without handling preflight or continuing the filter chain. */
+    void decorateResponse(RoutingContext rc) {
+        if (!corsConfigInstance.isResolvable()) {
+            return;
+        }
+        final var globalConfig = corsConfigInstance.get();
+        if (!globalConfig.enabled()) {
+            return;
+        }
+        final var origin = rc.request().getHeader(ORIGIN_HEADER);
+        if (origin == null || origin.isBlank() || origin.length() > MAX_CORS_HEADER_LENGTH) {
+            return;
+        }
+        addCorsHeaders(rc, origin, resolveCorsConfig(rc, buildGlobalCorsConfig(globalConfig)));
+    }
+
     private void handlePreflight(RoutingContext rc, String origin, CorsConfig corsConfig) {
         String requestMethod = rc.request().getHeader(ACCESS_CONTROL_REQUEST_METHOD);
         String requestHeaders = rc.request().getHeader(ACCESS_CONTROL_REQUEST_HEADERS);
