@@ -67,7 +67,7 @@ dependencies {
     testImplementation platform('org.eclipse.jetty:jetty-bom:12.1.15')
     testImplementation platform('org.eclipse.jetty.ee10:jetty-ee10-bom:12.1.15')
     testImplementation 'org.wiremock:wiremock-jetty12:3.13.2'
-    testImplementation 'com.github.jknack:handlebars:4.5.8'
+    testImplementation 'com.github.jknack:handlebars:4.6.1'
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
     testImplementation 'org.mockito:mockito-core'
     testImplementation 'org.mockito:mockito-junit-jupiter'
