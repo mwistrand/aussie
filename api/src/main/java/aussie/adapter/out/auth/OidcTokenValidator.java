@@ -252,7 +252,7 @@ public class OidcTokenValidator implements TokenValidatorProvider {
         for (final var entry : mapping.entrySet()) {
             final var externalName = entry.getKey();
             final var internalName = entry.getValue();
-            if (claimsMap.containsKey(externalName)) {
+            if (!"cnf".equals(internalName) && claimsMap.containsKey(externalName)) {
                 claimsMap.put(internalName, claimsMap.get(externalName));
             }
         }

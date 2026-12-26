@@ -2,6 +2,7 @@ package aussie.core.service.gateway;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +13,10 @@ import java.util.Set;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import io.netty.handler.codec.http.cookie.ClientCookieEncoder;
+import io.netty.handler.codec.http.cookie.ServerCookieDecoder;
+
+import aussie.core.config.SessionConfig;
 import aussie.core.model.auth.AussieToken;
 import aussie.core.model.gateway.GatewayRequest;
 import aussie.core.model.gateway.PreparedProxyRequest;
@@ -52,10 +57,13 @@ public class ProxyRequestPreparer {
             "forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-port", "x-forwarded-proto", "x-real-ip");
 
     private final ForwardedHeaderBuilderProvider headerBuilderProvider;
+    private final Set<String> gatewayCookieNames;
 
     @Inject
-    public ProxyRequestPreparer(ForwardedHeaderBuilderProvider headerBuilderProvider) {
+    public ProxyRequestPreparer(ForwardedHeaderBuilderProvider headerBuilderProvider, SessionConfig sessionConfig) {
         this.headerBuilderProvider = headerBuilderProvider;
+        final var cookieName = sessionConfig.cookie().name();
+        this.gatewayCookieNames = Set.of(cookieName, cookieName + SessionConfig.CookieConfig.CSRF_SUFFIX);
     }
 
     public PreparedProxyRequest prepare(GatewayRequest request, RouteMatch route) {
@@ -129,10 +137,32 @@ public class ProxyRequestPreparer {
                 continue;
             }
 
+            if ("cookie".equalsIgnoreCase(headerName)) {
+                final var cookies = filterCookies(entry.getValue());
+                if (!cookies.isEmpty()) {
+                    headers.put(headerName, cookies);
+                }
+                continue;
+            }
+
             // Share the list reference: the value list is read, never mutated downstream,
             // so List.copyOf would just churn the allocator with no observable benefit.
             headers.put(headerName, entry.getValue());
         }
+    }
+
+    private List<String> filterCookies(List<String> cookieHeaders) {
+        final var filtered = new ArrayList<String>(cookieHeaders.size());
+        for (final var header : cookieHeaders) {
+            // Match Vert.x cookie decoding and re-encode only valid application cookies.
+            final var retained = ServerCookieDecoder.STRICT.decodeAll(header).stream()
+                    .filter(cookie -> !gatewayCookieNames.contains(cookie.name()))
+                    .toList();
+            if (!retained.isEmpty()) {
+                filtered.add(ClientCookieEncoder.STRICT.encode(retained));
+            }
+        }
+        return filtered;
     }
 
     /**

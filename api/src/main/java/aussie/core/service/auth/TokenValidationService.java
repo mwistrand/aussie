@@ -105,6 +105,24 @@ public class TokenValidationService {
      * @return validation result
      */
     public Uni<TokenValidationResult> validate(String token) {
+        return validateToken(token).map(result -> {
+            if (result instanceof TokenValidationResult.Valid valid
+                    && valid.claims().containsKey("cnf")) {
+                return new TokenValidationResult.Invalid("Sender-constrained token requires proof of possession");
+            }
+            return result;
+        });
+    }
+
+    /**
+     * Verify a token submitted for administrative revocation. The token identifies
+     * the credential to revoke and does not authenticate the administrator.
+     */
+    public Uni<TokenValidationResult> validateForRevocation(String token) {
+        return validateToken(token);
+    }
+
+    private Uni<TokenValidationResult> validateToken(String token) {
         if (!enabled) {
             return Uni.createFrom().item(new TokenValidationResult.NoToken());
         }

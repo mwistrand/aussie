@@ -84,7 +84,7 @@ class TokenRevocationResourceTest {
                 Map.of("iat", Instant.now().minusSeconds(1).getEpochSecond()),
                 Optional.empty(),
                 expiresAt);
-        when(tokenValidationService.validate(token))
+        when(tokenValidationService.validateForRevocation(token))
                 .thenReturn(Uni.createFrom().item(new TokenValidationResult.Valid(identity)));
     }
 
@@ -308,7 +308,7 @@ class TokenRevocationResourceTest {
             var claims = new JwtClaims();
             claims.setJwtId("forged-jti");
             var token = createTestJwt(claims);
-            when(tokenValidationService.validate(token))
+            when(tokenValidationService.validateForRevocation(token))
                     .thenReturn(Uni.createFrom().item(new TokenValidationResult.Invalid("invalid signature")));
 
             var request = new RevokeByTokenRequest(token, null);

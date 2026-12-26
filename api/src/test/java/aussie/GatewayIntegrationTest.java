@@ -140,6 +140,7 @@ class GatewayIntegrationTest {
             // so we test with other custom headers
             given().header("X-Custom-Header", "custom-value")
                     .header("X-Request-Id", "req-12345")
+                    .header("Cookie", "theme=dark; ,aussie_session=secret; aussie_session_csrf=csrf")
                     .when()
                     .get("/gateway/api/data")
                     .then()
@@ -148,7 +149,8 @@ class GatewayIntegrationTest {
             // Assert headers were forwarded
             backendServer.verify(getRequestedFor(urlEqualTo("/api/data"))
                     .withHeader("X-Custom-Header", WireMock.equalTo("custom-value"))
-                    .withHeader("X-Request-Id", WireMock.equalTo("req-12345")));
+                    .withHeader("X-Request-Id", WireMock.equalTo("req-12345"))
+                    .withHeader("Cookie", WireMock.equalTo("theme=dark")));
         }
 
         @Test

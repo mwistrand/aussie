@@ -1,5 +1,9 @@
 package aussie.benchmark;
 
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
@@ -22,6 +26,7 @@ import org.openjdk.jmh.annotations.Warmup;
 import org.openjdk.jmh.infra.Blackhole;
 
 import aussie.adapter.out.http.Rfc7239ForwardedHeaderBuilder;
+import aussie.core.config.SessionConfig;
 import aussie.core.model.gateway.GatewayRequest;
 import aussie.core.model.gateway.RouteAuthResult;
 import aussie.core.model.routing.EndpointConfig;
@@ -88,6 +93,12 @@ public class HeaderPipelineBenchmark {
         "X-Session-ID"
     };
 
+    private static ProxyRequestPreparer createPreparer() {
+        final var sessionConfig = mock(SessionConfig.class, RETURNS_DEEP_STUBS);
+        when(sessionConfig.cookie().name()).thenReturn("aussie_session");
+        return new ProxyRequestPreparer(new RealBuilderProvider(new Rfc7239ForwardedHeaderBuilder()), sessionConfig);
+    }
+
     @State(Scope.Benchmark)
     public static class PrepareState {
 
@@ -96,6 +107,9 @@ public class HeaderPipelineBenchmark {
 
         @Param({"false", "true"})
         boolean withConnectionHeader;
+
+        @Param({"false", "true"})
+        boolean withGatewayCookies;
 
         ProxyRequestPreparer preparer;
         GatewayRequest request;
@@ -106,12 +120,18 @@ public class HeaderPipelineBenchmark {
 
         @Setup
         public void setup() {
-            preparer = new ProxyRequestPreparer(new RealBuilderProvider(new Rfc7239ForwardedHeaderBuilder()));
+            preparer = createPreparer();
 
             final Map<String, List<String>> headers = new HashMap<>();
             for (var i = 0; i < headerCount; i++) {
                 headers.put(BASE_HEADERS[i % BASE_HEADERS.length], List.of("value-" + i));
             }
+            headers.put(
+                    "Cookie",
+                    List.of(
+                            withGatewayCookies
+                                    ? "theme=dark; aussie_session=secret; aussie_session_csrf=csrf"
+                                    : "theme=dark; preferences=en"));
             headers.put("Host", List.of("api.example.com"));
             headers.put("Content-Length", List.of("0"));
             if (withConnectionHeader) {
@@ -158,7 +178,7 @@ public class HeaderPipelineBenchmark {
 
         @Setup
         public void setup() {
-            preparer = new ProxyRequestPreparer(new RealBuilderProvider(new Rfc7239ForwardedHeaderBuilder()));
+            preparer = createPreparer();
 
             responseHeaders = new HashMap<>();
             for (var i = 0; i < headerCount; i++) {

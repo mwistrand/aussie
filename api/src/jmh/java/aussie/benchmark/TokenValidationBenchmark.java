@@ -1,14 +1,22 @@
 package aussie.benchmark;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
+
 import java.net.URI;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+
+import jakarta.enterprise.inject.Instance;
 
 import io.smallrye.mutiny.Uni;
 import org.jose4j.jwk.JsonWebKey;
@@ -33,9 +41,13 @@ import org.openjdk.jmh.infra.Blackhole;
 
 import aussie.adapter.out.auth.OidcTokenValidator;
 import aussie.core.config.ResiliencyConfig;
+import aussie.core.config.RouteAuthConfig;
 import aussie.core.model.auth.TokenProviderConfig;
 import aussie.core.model.auth.TokenValidationResult;
 import aussie.core.port.out.JwksCache;
+import aussie.core.service.auth.TokenRevocationService;
+import aussie.core.service.auth.TokenValidationService;
+import aussie.spi.TokenValidatorProvider;
 
 /**
  * Steady-state benchmark for {@link OidcTokenValidator#validate}. Captures the cost of the
@@ -53,11 +65,15 @@ public class TokenValidationBenchmark {
     public static class ValidateState {
 
         @Param({"false", "true"})
-        boolean withAudience;
+        boolean multipleAudiences;
+
+        @Param({"false", "true"})
+        boolean senderConstrained;
 
         OidcTokenValidator validator;
         TokenProviderConfig config;
         String token;
+        TokenValidationService validationService;
 
         @Setup
         public void setup() throws Exception {
@@ -72,12 +88,12 @@ public class TokenValidationBenchmark {
             final JwksCache jwksCache = new StaticJwksCache(rsaJwk);
             validator = new OidcTokenValidator(jwksCache, new BenchResiliencyConfig());
 
-            final var builder = TokenProviderConfig.builder(
-                    "bench-provider", "https://issuer.example.com", URI.create("https://issuer.example.com/jwks"));
-            if (withAudience) {
-                builder.audiences(Set.of("aud-a", "aud-b"));
-            }
-            config = builder.build();
+            config = TokenProviderConfig.builder(
+                            "bench-provider",
+                            "https://issuer.example.com",
+                            URI.create("https://issuer.example.com/jwks"))
+                    .audiences(multipleAudiences ? Set.of("aud-a", "aud-b") : Set.of("aud-a"))
+                    .build();
 
             final var claims = new JwtClaims();
             claims.setSubject("user-1");
@@ -86,8 +102,9 @@ public class TokenValidationBenchmark {
                     NumericDate.fromSeconds(Instant.now().plusSeconds(3600).getEpochSecond()));
             claims.setIssuedAt(NumericDate.now());
             claims.setGeneratedJwtId();
-            if (withAudience) {
-                claims.setAudience("aud-a");
+            claims.setAudience("aud-a");
+            if (senderConstrained) {
+                claims.setClaim("cnf", Map.of("jkt", "benchmark-thumbprint"));
             }
 
             final var jws = new JsonWebSignature();
@@ -104,12 +121,42 @@ public class TokenValidationBenchmark {
             if (!(warmup instanceof TokenValidationResult.Valid)) {
                 throw new IllegalStateException("Benchmark warmup did not produce a valid token: " + warmup);
             }
+
+            final var routeConfig = mock(RouteAuthConfig.class);
+            final var provider = mock(RouteAuthConfig.TokenProviderProperties.class);
+            when(routeConfig.enabled()).thenReturn(true);
+            when(routeConfig.providers()).thenReturn(Map.of(config.id(), provider));
+            when(provider.issuer()).thenReturn(config.issuer());
+            when(provider.jwksUri()).thenReturn(config.jwksUri().toString());
+            when(provider.audiences()).thenReturn(config.audiences());
+            when(provider.allowedAlgorithms()).thenReturn(config.allowedAlgorithms());
+            when(provider.claimsMapping()).thenReturn(config.claimsMapping());
+            @SuppressWarnings("unchecked")
+            final Instance<TokenValidatorProvider> validators = mock(Instance.class);
+            when(validators.stream()).thenReturn(Stream.of(validator));
+            validationService = new TokenValidationService(
+                    validators,
+                    routeConfig,
+                    mock(TokenRevocationService.class, withSettings().stubOnly()));
+            final var authentication = validationService.validate(token).await().indefinitely();
+            final var expected = senderConstrained
+                    ? authentication instanceof TokenValidationResult.Invalid invalid
+                            && "Sender-constrained token requires proof of possession".equals(invalid.reason())
+                    : authentication instanceof TokenValidationResult.Valid;
+            if (!expected) {
+                throw new IllegalStateException("Unexpected sender-constraint validation outcome");
+            }
         }
     }
 
     @Benchmark
     public void validate(ValidateState state, Blackhole bh) {
         bh.consume(state.validator.validate(state.token, state.config).await().indefinitely());
+    }
+
+    @Benchmark
+    public void authenticate(ValidateState state, Blackhole bh) {
+        bh.consume(state.validationService.validate(state.token).await().indefinitely());
     }
 
     private static final class StaticJwksCache implements JwksCache {

@@ -15,6 +15,12 @@ Aussie parses `Authorization` and the configured session cookie in one credentia
 
 `CredentialAuthenticationMechanismTest`, `AuthenticationIntegrationTest`, and `AuthSurfaceContainmentTest` verify the credential grammar, conflicts, admin boundary, and disabled identity-construction endpoints.
 
+## Sender-constrained tokens and session cookies
+
+Aussie rejects tokens containing a confirmation (`cnf`) claim during authentication until proof-of-possession validation is supported. The built-in JWT validator preserves the original confirmation claim, and custom token validators must do the same. Claim mapping cannot assign to `cnf`. Authorized administrators can still revoke such a token using its full JWT.
+
+Aussie removes its configured session cookie and corresponding CSRF cookie from all proxied HTTP requests before forwarding them. It uses the same strict cookie decoder as Vert.x and re-encodes the remaining valid application cookies. WebSocket upstream connections use gateway-generated headers.
+
 ## API-key format and migration
 
 New and bootstrap API keys use `aussie_v1_` followed by exactly 43 Base64URL characters. Unprefixed credentials are rejected by default, so a Bearer credential cannot be guessed to be an API key merely because it is not a JWT.

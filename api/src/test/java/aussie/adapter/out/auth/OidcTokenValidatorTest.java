@@ -207,6 +207,25 @@ class OidcTokenValidatorTest {
         }
 
         @Test
+        void shouldPreserveSignedConfirmationClaimDuringMapping() throws Exception {
+            final var mappedConfig = TokenProviderConfig.builder("test-provider", TEST_ISSUER, TEST_JWKS_URI)
+                    .audiences(Set.of(TEST_AUDIENCE))
+                    .claimsMapping(Map.of("external_id", "cnf"))
+                    .build();
+            final var confirmation = Map.of("jkt", "thumbprint");
+            final var token = createTokenWithClaims(Map.of("cnf", confirmation, "external_id", "ext-123"));
+            when(jwksCache.getKey(TEST_JWKS_URI, TEST_KEY_ID))
+                    .thenReturn(Uni.createFrom().item(Optional.of(rsaJwk)));
+
+            final var result = validator.validate(token, mappedConfig).await().atMost(Duration.ofSeconds(1));
+            assertEquals(
+                    confirmation,
+                    assertInstanceOf(TokenValidationResult.Valid.class, result)
+                            .claims()
+                            .get("cnf"));
+        }
+
+        @Test
         @DisplayName("should apply claims mapping when configured")
         void shouldApplyClaimsMapping() throws Exception {
             final var mappedConfig = TokenProviderConfig.builder("test-provider", TEST_ISSUER, TEST_JWKS_URI)
