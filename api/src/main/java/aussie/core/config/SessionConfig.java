@@ -90,6 +90,8 @@ public interface SessionConfig {
      */
     interface CookieConfig {
 
+        String CSRF_SUFFIX = "_csrf";
+
         /**
          * Session cookie name.
          *

@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -157,6 +158,44 @@ class TokenValidationServiceTest {
             assertEquals("user-1", ((TokenValidationResult.Valid) result).subject());
             var providerConfig = org.mockito.ArgumentCaptor.forClass(TokenProviderConfig.class);
             verify(validator).validate(eq("valid-token"), providerConfig.capture());
+        }
+
+        @Test
+        void shouldRejectConfirmationClaimsDuringAuthenticationButAllowAdministrativeRevocation() {
+            final var validator = createValidator("oidc", 100);
+            final var providerProps = mock(RouteAuthConfig.TokenProviderProperties.class);
+            when(providerProps.issuer()).thenReturn("https://issuer.example.com");
+            when(providerProps.jwksUri()).thenReturn("https://issuer.example.com/.well-known/jwks.json");
+            when(providerProps.audiences()).thenReturn(Set.of("aussie-gateway"));
+            when(providerProps.allowedAlgorithms()).thenReturn(Set.of("RS256"));
+            when(providerProps.claimsMapping()).thenReturn(Map.of());
+            when(config.providers()).thenReturn(Map.of("provider1", providerProps));
+            when(revocationService.isEnabled()).thenReturn(false);
+
+            final var service = createService(true, validator);
+            for (final var claims : List.<Map<String, Object>>of(
+                    Map.of("cnf", Map.of("jkt", "thumbprint")),
+                    Map.of("cnf", Map.of("x5t#S256", "thumbprint")),
+                    Map.of("cnf", Map.of()),
+                    Map.of("cnf", "malformed"),
+                    Collections.singletonMap("cnf", null))) {
+                final var valid = new TokenValidationResult.Valid(
+                        "user-1",
+                        "https://issuer.example.com",
+                        claims,
+                        Instant.now().plusSeconds(3600));
+                when(validator.validate(anyString(), any(TokenProviderConfig.class)))
+                        .thenReturn(Uni.createFrom().item(valid));
+
+                final var result = service.validate("bound-token").await().atMost(Duration.ofSeconds(1));
+                assertEquals(
+                        "Sender-constrained token requires proof of possession",
+                        assertInstanceOf(TokenValidationResult.Invalid.class, result)
+                                .reason());
+                assertEquals(
+                        valid,
+                        service.validateForRevocation("bound-token").await().atMost(Duration.ofSeconds(1)));
+            }
         }
 
         @Test

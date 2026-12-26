@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.net.URI;
 import java.time.Duration;
@@ -19,6 +22,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import aussie.core.config.SessionConfig;
 import aussie.core.model.auth.AussieToken;
 import aussie.core.model.gateway.GatewayRequest;
 import aussie.core.model.routing.EndpointConfig;
@@ -40,7 +44,9 @@ class ProxyRequestPreparerTest {
     @BeforeEach
     void setUp() {
         headerBuilder = new TestForwardedHeaderBuilder();
-        preparer = new ProxyRequestPreparer(() -> headerBuilder);
+        final var sessionConfig = mock(SessionConfig.class, RETURNS_DEEP_STUBS);
+        when(sessionConfig.cookie().name()).thenReturn("custom_session");
+        preparer = new ProxyRequestPreparer(() -> headerBuilder, sessionConfig);
     }
 
     private GatewayRequest createRequest(Map<String, List<String>> headers) {
@@ -89,6 +95,58 @@ class ProxyRequestPreparerTest {
     @Nested
     @DisplayName("Header Filtering")
     class HeaderFilteringTests {
+
+        @Test
+        void shouldStripGatewayCookiesAndRetainApplicationCookies() {
+            final var headers = Map.of(
+                    "Cookie",
+                            List.of(
+                                    "theme=dark; custom_session=secret; custom_session_csrf=csrf",
+                                    "custom_session=duplicate"),
+                    "cOoKiE", List.of("custom_session = another; preferences=a=b; custom_session_other=ok"));
+
+            final var request = createRequest(headers);
+            final var route = createRoute("http://backend:9090");
+            final var prepared = preparer.prepare(request, route);
+
+            assertEquals(List.of("theme=dark"), prepared.headers().get("Cookie"));
+            assertEquals(
+                    List.of("preferences=a=b; custom_session_other=ok"),
+                    prepared.headers().get("cOoKiE"));
+            assertEquals(headers, request.headers());
+        }
+
+        @Test
+        void shouldOmitCookieHeaderWhenOnlyGatewayCookiesArePresent() {
+            final var request =
+                    createRequest(Map.of("COOKIE", List.of("custom_session=secret; custom_session_csrf=csrf")));
+            final var token =
+                    new AussieToken("translated", "subject", Instant.now().plusSeconds(60), Map.of());
+            final var prepared = preparer.prepare(request, createRoute("http://backend:9090"), Optional.of(token));
+
+            assertFalse(prepared.headers().containsKey("COOKIE"));
+            assertEquals(List.of("Bearer translated"), prepared.headers().get("Authorization"));
+        }
+
+        @Test
+        void shouldStripGatewayCookiesAfterCommaSeparators() {
+            final var request = createRequest(
+                    Map.of(
+                            "Cookie",
+                                    List.of(
+                                            "theme=dark; ,custom_session=secret; ,custom_session_csrf=csrf",
+                                            ",custom_session=duplicate"),
+                            "cOoKiE",
+                                    List.of(
+                                            "malformed=value,custom_session=secret; preferences=\"en\"; theme=light; theme=dark")));
+
+            final var prepared = preparer.prepare(request, createRoute("http://backend:9090"));
+
+            assertEquals(List.of("theme=dark"), prepared.headers().get("Cookie"));
+            assertEquals(
+                    List.of("preferences=\"en\"; theme=light; theme=dark"),
+                    prepared.headers().get("cOoKiE"));
+        }
 
         @Test
         @DisplayName("Should filter hop-by-hop headers")

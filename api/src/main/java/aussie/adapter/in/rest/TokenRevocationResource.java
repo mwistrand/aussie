@@ -129,7 +129,7 @@ public class TokenRevocationResource {
             throw GatewayProblem.badRequest("Token is required");
         }
 
-        return tokenValidationService.validate(request.token()).flatMap(result -> {
+        return tokenValidationService.validateForRevocation(request.token()).flatMap(result -> {
             if (!(result instanceof TokenValidationResult.Valid valid)) {
                 LOG.warn("Failed to validate token for revocation");
                 throw GatewayProblem.badRequest("Token is not valid");

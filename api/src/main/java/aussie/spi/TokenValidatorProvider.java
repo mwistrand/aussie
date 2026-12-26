@@ -80,6 +80,7 @@ public interface TokenValidatorProvider {
      *   <li>Verify the signature against the provider's JWKS</li>
      *   <li>Validate standard claims (iss, aud, exp, nbf)</li>
      *   <li>Return {@link TokenValidationResult.Valid} with extracted claims</li>
+     *   <li>Preserve any original confirmation ({@code cnf}) claim for sender-constraint enforcement</li>
      * </ul>
      *
      * @param token  the raw token string (without "Bearer " prefix)

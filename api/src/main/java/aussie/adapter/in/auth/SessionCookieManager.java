@@ -22,7 +22,6 @@ import aussie.core.model.session.Session;
 public class SessionCookieManager {
 
     public static final String CSRF_HEADER = "X-CSRF-Token";
-    private static final String CSRF_SUFFIX = "_csrf";
 
     private final SessionConfig config;
 
@@ -168,7 +167,7 @@ public class SessionCookieManager {
     }
 
     public String csrfCookieName() {
-        return config.cookie().name() + CSRF_SUFFIX;
+        return config.cookie().name() + SessionConfig.CookieConfig.CSRF_SUFFIX;
     }
 
     /** Return the configured SameSite policy in JAX-RS response-cookie form. */
